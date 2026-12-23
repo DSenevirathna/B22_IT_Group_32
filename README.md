@@ -1,1 +1,1 @@
-# B22_IT_Group_32
+# QA Training App - Test Automation
