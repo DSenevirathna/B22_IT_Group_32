@@ -26,14 +26,29 @@ public class CategoryApiSteps {
     private final Deque<Integer> createdCategoryIds = new ArrayDeque<>();
     private final List<Integer> createdPlantIds = new ArrayList<>();
     private final List<Integer> subCategoryIds = new ArrayList<>();
+    private final List<String> subCategoryNames = new ArrayList<>();
     private Integer mainCategoryId;
     private Integer subCategoryId;
+    private String mainCategoryName;
+    private String subCategoryName;
     private String createdName;
     private String searchText;
 
     public CategoryApiSteps(TestContext ctx) { this.ctx = ctx; }
 
-    private String token() {
+    // ---------- shared with CategoryUiSteps ----------
+    Integer mainCategoryId() { return mainCategoryId; }
+    Integer subCategoryId() { return subCategoryId; }
+    String mainCategoryName() { return mainCategoryName; }
+    String subCategoryName() { return subCategoryName; }
+    List<String> subCategoryNames() { return subCategoryNames; }
+    String createdName() { return createdName; }
+    String searchText() { return searchText; }
+
+    /** Registers a category created through the UI so cleanUp deletes it. */
+    void track(int categoryId) { createdCategoryIds.push(categoryId); }
+
+    String token() {
         if (ctx.token == null) ctx.token = CommonApi.adminToken();
         return ctx.token;
     }
@@ -59,21 +74,27 @@ public class CategoryApiSteps {
     @Given("a main category with a unique name exists")
     public void mainCategoryWithUniqueName() {
         createdName = CategoryApi.uniqueName("Cm");
+        mainCategoryName = createdName;
         mainCategoryId = createCategory(createdName, null);
     }
 
     @Given("a main category with {int} sub-category/sub-categories exists")
     public void mainCategoryWithSubCategories(int count) {
-        mainCategoryId = createCategory(CategoryApi.uniqueName("Cm"), null);
+        mainCategoryName = CategoryApi.uniqueName("Cm");
+        mainCategoryId = createCategory(mainCategoryName, null);
         for (int i = 0; i < count; i++) {
-            subCategoryIds.add(createCategory(CategoryApi.uniqueName("Cs"), mainCategoryId));
+            String name = CategoryApi.uniqueName("Cs");
+            subCategoryNames.add(name);
+            subCategoryIds.add(createCategory(name, mainCategoryId));
         }
     }
 
     @Given("a sub-category exists")
     public void subCategoryExists() {
-        mainCategoryId = createCategory(CategoryApi.uniqueName("Cm"), null);
-        subCategoryId = createCategory(CategoryApi.uniqueName("Cs"), mainCategoryId);
+        mainCategoryName = CategoryApi.uniqueName("Cm");
+        mainCategoryId = createCategory(mainCategoryName, null);
+        subCategoryName = CategoryApi.uniqueName("Cs");
+        subCategoryId = createCategory(subCategoryName, mainCategoryId);
     }
 
     @Given("a sub-category with {int} plant(s) exists")
@@ -93,6 +114,16 @@ public class CategoryApiSteps {
         for (String first : new String[]{"Cq", "Aq", "Bq"}) {
             createCategory(first + searchText, null);
         }
+    }
+
+    @Given("2 main categories with 1 sub-category each, sharing a unique search token, exist")
+    public void twoMainsWithOneSubEach() {
+        searchText = CategoryApi.uniqueDigits7();
+        int ap = createCategory("Ap" + searchText, null);
+        int bp = createCategory("Bp" + searchText, null);
+        // sub-categories created out of parent order: Sb (parent Bp) before Sa (parent Ap)
+        createCategory("Sb" + searchText, bp);
+        createCategory("Sa" + searchText, ap);
     }
 
     // ---------- When ----------
