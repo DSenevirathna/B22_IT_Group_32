@@ -21,3 +21,10 @@ Report: target/cucumber-report.html
 | M6 | Catalog, Plant Details and Buy Plant | catalog | @cp |
 
 See docs/ for the team guidelines.
+
+## Jenkins
+- Jenkins builds every branch that has a Jenkinsfile (job: QA-Automation-Branches).
+- A branch named feature/<code> runs only its own module tag (for example feature/pm runs @pm and not @known-bug).
+- main runs everything except @known-bug.
+- Do not edit the Jenkinsfile; ask M3.
+- Jenkins needs MySQL and the QA app running on http://localhost:8080.
