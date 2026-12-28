@@ -3,3 +3,8 @@ target/
 *.iml
 out/
 *.class
+
+# Allure generated files
+.allure/
+allure-results/
+allure-report/
