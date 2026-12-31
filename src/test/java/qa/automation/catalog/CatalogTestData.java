@@ -13,6 +13,7 @@ import static io.restassured.RestAssured.given;
 
 // Creates the categories and plants a scenario needs and deletes them when it ends.
 public class CatalogTestData {
+    private final List<Integer> saleIds = new ArrayList<>();
     private final List<Integer> plantIds = new ArrayList<>();
     private final List<Integer> categoryIds = new ArrayList<>();
     private String adminToken;
@@ -45,8 +46,14 @@ public class CatalogTestData {
         return id;
     }
 
+    // remembers a purchase for the clean-up, if the API created it
+    public void trackPurchase(Response response) {
+        if (response.statusCode() == 201) saleIds.add(response.jsonPath().getInt("data.id"));
+    }
+
     @After("@cp")
     public void deleteCreatedData() {
+        for (int id : saleIds) delete("/api/admin/sales/" + id);   // a plant with sales cannot be deleted
         for (int id : plantIds) delete("/api/admin/plants/" + id);
         Collections.reverse(categoryIds);   // sub-categories before their main category
         for (int id : categoryIds) delete("/api/admin/categories/" + id);

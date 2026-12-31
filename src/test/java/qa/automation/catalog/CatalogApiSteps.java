@@ -67,6 +67,13 @@ public class CatalogApiSteps {
         plantId = data.createPlant(subId, ctx.itemName, "18.5", String.valueOf(stock));
     }
 
+    @Given("a plant with price {string} and stock {int} exists in the catalog")
+    public void plantWithPriceAndStock(String price, int stock) {
+        int subId = data.createSubCategory(data.createMainCategory());
+        ctx.itemName = TestData.unique("Buy ");
+        plantId = data.createPlant(subId, ctx.itemName, price, String.valueOf(stock));
+    }
+
     // ---- requests ----
 
     @When("I request the catalog without any parameters")
@@ -91,6 +98,12 @@ public class CatalogApiSteps {
 
     @When("I request the catalog details of the plant with id {int}")
     public void detailsById(int id) { ctx.response = CatalogApi.details(id); }
+
+    @When("I buy {int} of that catalog plant")
+    public void buyThatPlant(int quantity) {
+        ctx.response = CatalogApi.buy(ctx.token, plantId, quantity);
+        data.trackPurchase(ctx.response);
+    }
 
     // ---- checks ----
 
@@ -127,4 +140,18 @@ public class CatalogApiSteps {
 
     @Then("the catalog details should not show the available quantity")
     public void quantityHidden() { ctx.response.then().body("data.availableQuantity", nullValue()); }
+
+    @Then("the catalog details should show that the plant cannot be bought")
+    public void cannotBeBought() { ctx.response.then().body("data.canBuy", equalTo(false)); }
+
+    @Then("the catalog purchase should have quantity {int} and total price {double}")
+    public void purchaseTotal(int quantity, double total) {
+        ctx.response.then().body("data.plantName", equalTo(ctx.itemName)).body("data.quantity", equalTo(quantity));
+        assertEquals(total, ctx.response.jsonPath().getDouble("data.totalPrice"), "Wrong total price");
+    }
+
+    @Then("the available stock of that catalog plant should be {int}")
+    public void availableStock(int stock) {
+        CatalogApi.buyInfo(ctx.token, plantId).then().statusCode(200).body("data.availableStock", equalTo(stock));
+    }
 }

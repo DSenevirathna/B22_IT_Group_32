@@ -53,3 +53,32 @@ Feature: Plant Catalog API
     When I request the catalog details of the plant with id 999
     Then the response status should be 404
     And the message should be "Plant not found"
+
+  @CP-API-09
+  Scenario: A Client buys a plant with a valid quantity
+    Given a plant with price "40.00" and stock 40 exists in the catalog
+    And I am logged in to the Client API as user
+    When I buy 2 of that catalog plant
+    Then the response status should be 201
+    And the message should be "Purchase completed successfully."
+    And the catalog purchase should have quantity 2 and total price 80.00
+
+  # BUG-CP-01: the stock is not reduced after a purchase, so this scenario is expected to FAIL
+  @CP-API-09 @known-bug
+  Scenario: A purchase reduces the plant's stock
+    Given a plant with price "40.00" and stock 40 exists in the catalog
+    And I am logged in to the Client API as user
+    When I buy 2 of that catalog plant
+    Then the response status should be 201
+    And the available stock of that catalog plant should be 38
+
+  # BUG-CP-01: the stock stays at 4 after buying all 4, so this scenario is expected to FAIL
+  @CP-API-10 @known-bug
+  Scenario: Buying all the remaining stock makes the plant out of stock
+    Given a plant with stock 4 exists in the catalog
+    And I am logged in to the Client API as user
+    When I buy 4 of that catalog plant
+    Then the response status should be 201
+    When I request the catalog details of that plant
+    Then the catalog details should show that plant with the stock label "Out of Stock"
+    And the catalog details should show that the plant cannot be bought
