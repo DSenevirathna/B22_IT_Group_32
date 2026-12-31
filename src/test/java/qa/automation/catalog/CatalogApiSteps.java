@@ -12,12 +12,14 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class CatalogApiSteps {
     private final TestContext ctx;
     private final CatalogTestData data;
     private int mainCategoryId;
+    private int plantId;
     private final List<Integer> expectedPlantIds = new ArrayList<>();
 
     public CatalogApiSteps(TestContext ctx, CatalogTestData data) {
@@ -58,6 +60,13 @@ public class CatalogApiSteps {
         data.createPlant(subId, TestData.unique("Outside "), "12.5", "10");
     }
 
+    @Given("a plant with stock {int} exists in the catalog")
+    public void plantWithStock(int stock) {
+        int subId = data.createSubCategory(data.createMainCategory());
+        ctx.itemName = TestData.unique("Stock ");
+        plantId = data.createPlant(subId, ctx.itemName, "18.5", String.valueOf(stock));
+    }
+
     // ---- requests ----
 
     @When("I request the catalog without any parameters")
@@ -76,6 +85,12 @@ public class CatalogApiSteps {
 
     @When("I sort the catalog API by {string}")
     public void sortBy(String field) { ctx.response = CatalogApi.list(Map.of("sortBy", field)); }
+
+    @When("I request the catalog details of that plant")
+    public void detailsOfThatPlant() { ctx.response = CatalogApi.details(plantId); }
+
+    @When("I request the catalog details of the plant with id {int}")
+    public void detailsById(int id) { ctx.response = CatalogApi.details(id); }
 
     // ---- checks ----
 
@@ -99,4 +114,17 @@ public class CatalogApiSteps {
     public void onlyFirstCategoryPlants() {
         ctx.response.then().body("data.content.id", containsInAnyOrder(expectedPlantIds.toArray()));
     }
+
+    @Then("the catalog details should show that plant with the stock label {string}")
+    public void stockLabel(String label) {
+        ctx.response.then().body("data.name", equalTo(ctx.itemName)).body("data.stockLabel", equalTo(label));
+    }
+
+    @Then("the catalog details should show the available quantity {int}")
+    public void availableQuantity(int quantity) {
+        ctx.response.then().body("data.availableQuantity", equalTo(quantity));
+    }
+
+    @Then("the catalog details should not show the available quantity")
+    public void quantityHidden() { ctx.response.then().body("data.availableQuantity", nullValue()); }
 }

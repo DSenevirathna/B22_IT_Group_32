@@ -31,3 +31,25 @@ Feature: Plant Catalog API
     When I sort the catalog API by "quantity"
     Then the response status should be 400
     And the message should be "Invalid sortBy value. Allowed: name, price"
+
+  @CP-API-05
+  Scenario: Plant details show the exact stock when the stock is 4
+    Given a plant with stock 4 exists in the catalog
+    When I request the catalog details of that plant
+    Then the response status should be 200
+    And the catalog details should show that plant with the stock label "Only 4 left"
+    And the catalog details should show the available quantity 4
+
+  @CP-API-06
+  Scenario: Plant details hide the stock quantity when the stock is 5
+    Given a plant with stock 5 exists in the catalog
+    When I request the catalog details of that plant
+    Then the response status should be 200
+    And the catalog details should show that plant with the stock label "In Stock"
+    And the catalog details should not show the available quantity
+
+  @CP-API-07
+  Scenario: Plant details of an unknown plant return not found
+    When I request the catalog details of the plant with id 999
+    Then the response status should be 404
+    And the message should be "Plant not found"

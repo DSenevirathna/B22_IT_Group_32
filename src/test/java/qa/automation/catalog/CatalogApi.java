@@ -11,4 +11,8 @@ public class CatalogApi {
     public static Response list(Map<String, ?> queryParams) {
         return given().queryParams(queryParams).get(PLANTS);
     }
+
+    public static Response details(int plantId) {
+        return given().get(PLANTS + "/" + plantId);
+    }
 }
