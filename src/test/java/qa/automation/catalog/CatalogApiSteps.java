@@ -105,6 +105,21 @@ public class CatalogApiSteps {
         data.trackPurchase(ctx.response);
     }
 
+    @When("I buy {int} of that catalog plant without a token")
+    public void buyWithoutToken(int quantity) {
+        ctx.response = CatalogApi.buy(null, plantId, quantity);
+        data.trackPurchase(ctx.response);
+    }
+
+    @When("I buy {int} of the catalog plant with id {int}")
+    public void buyById(int quantity, int id) {
+        ctx.response = CatalogApi.buy(ctx.token, id, quantity);
+        data.trackPurchase(ctx.response);
+    }
+
+    @When("I request the buy page data of that catalog plant")
+    public void buyPageData() { ctx.response = CatalogApi.buyInfo(ctx.token, plantId); }
+
     // ---- checks ----
 
     @Then("the catalog response should have page size {int} and contain {int} plants")

@@ -54,6 +54,14 @@ Feature: Plant Catalog API
     Then the response status should be 404
     And the message should be "Plant not found"
 
+  @CP-API-08
+  Scenario: An Admin token cannot be used to get the Buy Plant data
+    Given a plant with stock 10 exists in the catalog
+    And I am logged in to the Admin API as admin
+    When I request the buy page data of that catalog plant
+    Then the response status should be 403
+    And the message should be "You do not have permission to access this resource"
+
   @CP-API-09
   Scenario: A Client buys a plant with a valid quantity
     Given a plant with price "40.00" and stock 40 exists in the catalog
@@ -82,3 +90,43 @@ Feature: Plant Catalog API
     When I request the catalog details of that plant
     Then the catalog details should show that plant with the stock label "Out of Stock"
     And the catalog details should show that the plant cannot be bought
+
+  @CP-API-11
+  Scenario: Reject a purchase above the available stock
+    Given a plant with stock 4 exists in the catalog
+    And I am logged in to the Client API as user
+    When I buy 5 of that catalog plant
+    Then the response status should be 400
+    And the error for "quantity" should be "Only 4 items available in stock"
+    And the available stock of that catalog plant should be 4
+
+  @CP-API-12
+  Scenario: Reject a purchase with quantity 0
+    Given a plant with stock 40 exists in the catalog
+    And I am logged in to the Client API as user
+    When I buy 0 of that catalog plant
+    Then the response status should be 400
+    And the error for "quantity" should be "Quantity must be greater than 0"
+
+  @CP-API-13
+  Scenario: Reject a purchase of an out-of-stock plant
+    Given a plant with stock 0 exists in the catalog
+    And I am logged in to the Client API as user
+    When I buy 1 of that catalog plant
+    Then the response status should be 409
+    And the message should be "This plant is out of stock"
+
+  @CP-API-14
+  Scenario: Reject a purchase without a token
+    Given a plant with stock 40 exists in the catalog
+    When I buy 1 of that catalog plant without a token
+    Then the response status should be 401
+    And the message should be "Authentication required"
+
+  # The plant ID is a field of the request body, so an unknown plant is a validation error (400, SRS 4.6)
+  @CP-API-15
+  Scenario: Reject a purchase of a plant that does not exist
+    Given I am logged in to the Client API as user
+    When I buy 1 of the catalog plant with id 999
+    Then the response status should be 400
+    And the error for "plantId" should be "Plant not found"
