@@ -18,9 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class CatalogApiSteps {
     private final TestContext ctx;
     private final CatalogTestData data;
-    private int mainCategoryId;
-    private int plantId;
-    private final List<Integer> expectedPlantIds = new ArrayList<>();
 
     public CatalogApiSteps(TestContext ctx, CatalogTestData data) {
         this.ctx = ctx;
@@ -47,10 +44,10 @@ public class CatalogApiSteps {
 
     @Given("a catalog main category has a plant in each of its two sub-categories")
     public void mainCategoryWithPlants() {
-        mainCategoryId = data.createMainCategory();
+        data.mainCategoryId = data.createMainCategory();
         for (int i = 0; i < 2; i++) {
-            int subId = data.createSubCategory(mainCategoryId);
-            expectedPlantIds.add(data.createPlant(subId, TestData.unique("Inside "), "12.5", "10"));
+            int subId = data.createSubCategory(data.mainCategoryId);
+            data.expectedPlantIds.add(data.createPlant(subId, TestData.unique("Inside "), "12.5", "10"));
         }
     }
 
@@ -64,14 +61,14 @@ public class CatalogApiSteps {
     public void plantWithStock(int stock) {
         int subId = data.createSubCategory(data.createMainCategory());
         ctx.itemName = TestData.unique("Stock ");
-        plantId = data.createPlant(subId, ctx.itemName, "18.5", String.valueOf(stock));
+        data.plantId = data.createPlant(subId, ctx.itemName, "18.5", String.valueOf(stock));
     }
 
     @Given("a plant with price {string} and stock {int} exists in the catalog")
     public void plantWithPriceAndStock(String price, int stock) {
         int subId = data.createSubCategory(data.createMainCategory());
         ctx.itemName = TestData.unique("Buy ");
-        plantId = data.createPlant(subId, ctx.itemName, price, String.valueOf(stock));
+        data.plantId = data.createPlant(subId, ctx.itemName, price, String.valueOf(stock));
     }
 
     // ---- requests ----
@@ -87,27 +84,27 @@ public class CatalogApiSteps {
 
     @When("I filter the catalog API by the first main category")
     public void filterByMainCategory() {
-        ctx.response = CatalogApi.list(Map.of("categoryId", mainCategoryId, "size", 100));
+        ctx.response = CatalogApi.list(Map.of("categoryId", data.mainCategoryId, "size", 100));
     }
 
     @When("I sort the catalog API by {string}")
     public void sortBy(String field) { ctx.response = CatalogApi.list(Map.of("sortBy", field)); }
 
     @When("I request the catalog details of that plant")
-    public void detailsOfThatPlant() { ctx.response = CatalogApi.details(plantId); }
+    public void detailsOfThatPlant() { ctx.response = CatalogApi.details(data.plantId); }
 
     @When("I request the catalog details of the plant with id {int}")
     public void detailsById(int id) { ctx.response = CatalogApi.details(id); }
 
     @When("I buy {int} of that catalog plant")
     public void buyThatPlant(int quantity) {
-        ctx.response = CatalogApi.buy(ctx.token, plantId, quantity);
+        ctx.response = CatalogApi.buy(ctx.token, data.plantId, quantity);
         data.trackPurchase(ctx.response);
     }
 
     @When("I buy {int} of that catalog plant without a token")
     public void buyWithoutToken(int quantity) {
-        ctx.response = CatalogApi.buy(null, plantId, quantity);
+        ctx.response = CatalogApi.buy(null, data.plantId, quantity);
         data.trackPurchase(ctx.response);
     }
 
@@ -118,7 +115,7 @@ public class CatalogApiSteps {
     }
 
     @When("I request the buy page data of that catalog plant")
-    public void buyPageData() { ctx.response = CatalogApi.buyInfo(ctx.token, plantId); }
+    public void buyPageData() { ctx.response = CatalogApi.buyInfo(ctx.token, data.plantId); }
 
     // ---- checks ----
 
@@ -140,7 +137,7 @@ public class CatalogApiSteps {
 
     @Then("only the plants of the first main category should be returned by the catalog")
     public void onlyFirstCategoryPlants() {
-        ctx.response.then().body("data.content.id", containsInAnyOrder(expectedPlantIds.toArray()));
+        ctx.response.then().body("data.content.id", containsInAnyOrder(data.expectedPlantIds.toArray()));
     }
 
     @Then("the catalog details should show that plant with the stock label {string}")
@@ -167,6 +164,6 @@ public class CatalogApiSteps {
 
     @Then("the available stock of that catalog plant should be {int}")
     public void availableStock(int stock) {
-        CatalogApi.buyInfo(ctx.token, plantId).then().statusCode(200).body("data.availableStock", equalTo(stock));
+        CatalogApi.buyInfo(ctx.token, data.plantId).then().statusCode(200).body("data.availableStock", equalTo(stock));
     }
 }

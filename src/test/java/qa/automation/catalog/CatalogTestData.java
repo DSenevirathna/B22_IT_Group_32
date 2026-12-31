@@ -13,6 +13,11 @@ import static io.restassured.RestAssured.given;
 
 // Creates the categories and plants a scenario needs and deletes them when it ends.
 public class CatalogTestData {
+    // what the Given steps created, used by both the API and the UI steps
+    public int mainCategoryId;
+    public int plantId;
+    public final List<Integer> expectedPlantIds = new ArrayList<>();
+
     private final List<Integer> saleIds = new ArrayList<>();
     private final List<Integer> plantIds = new ArrayList<>();
     private final List<Integer> categoryIds = new ArrayList<>();

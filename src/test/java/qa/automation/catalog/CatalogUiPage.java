@@ -1,0 +1,73 @@
+package qa.automation.catalog;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Select;
+import qa.automation.common.BasePage;
+import java.math.BigDecimal;
+import java.util.List;
+
+public class CatalogUiPage extends BasePage {
+    private static final By CARDS = By.cssSelector(".plant-card");
+    private static final By RESULT = By.cssSelector(".plant-card, [data-testid='catalog-empty']");
+
+    public CatalogUiPage(WebDriver driver) { super(driver); }
+
+    private WebElement byTestId(String testId) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("[data-testid='" + testId + "']")));
+    }
+
+    // ---- catalog ----
+
+    public void openCatalog() {
+        open("/client/plants");
+        waitForResult();
+    }
+
+    private WebElement waitForResult() {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(RESULT));
+    }
+
+    // the page replaces the cards without reloading, so wait until the old result is gone
+    private void waitForNewResult(Runnable action) {
+        WebElement oldResult = waitForResult();
+        action.run();
+        wait.until(ExpectedConditions.stalenessOf(oldResult));
+        waitForResult();
+    }
+
+    public void search(String text) {
+        WebElement box = byTestId("catalog-search");
+        box.clear();
+        box.sendKeys(text);
+        waitForNewResult(() -> byTestId("catalog-search-button").click());
+    }
+
+    public void filterByCategory(int categoryId) {
+        Select filter = new Select(byTestId("catalog-category-filter"));
+        waitForNewResult(() -> filter.selectByValue(String.valueOf(categoryId)));
+    }
+
+    public void sortBy(String option) {
+        Select sort = new Select(byTestId("catalog-sort"));
+        waitForNewResult(() -> sort.selectByVisibleText(option));
+    }
+
+    public List<WebElement> cards() { return driver.findElements(CARDS); }
+
+    public List<Integer> plantIds() {
+        return cards().stream().map(card -> Integer.valueOf(card.getAttribute("data-id"))).toList();
+    }
+
+    public List<String> plantNames() { return cards().stream().map(card -> text(card, ".plant-name")).toList(); }
+
+    public List<BigDecimal> prices() {
+        return cards().stream().map(card -> new BigDecimal(text(card, ".plant-price").replace(",", ""))).toList();
+    }
+
+    // text of one part of a card, such as ".plant-price"
+    public String text(WebElement card, String part) { return card.findElement(By.cssSelector(part)).getText(); }
+}
