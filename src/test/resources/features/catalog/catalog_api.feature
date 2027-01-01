@@ -72,7 +72,7 @@ Feature: Plant Catalog API
     And the catalog purchase should have quantity 2 and total price 80.00
 
   # BUG-CP-01: the stock is not reduced after a purchase, so this scenario is expected to FAIL
-  @CP-API-09 @known-bug
+  @CP-API-09 @known-bug @BUG-CP-01
   Scenario: A purchase reduces the plant's stock
     Given a plant with price "40.00" and stock 40 exists in the catalog
     And I am logged in to the Client API as user
@@ -81,7 +81,7 @@ Feature: Plant Catalog API
     And the available stock of that catalog plant should be 38
 
   # BUG-CP-01: the stock stays at 4 after buying all 4, so this scenario is expected to FAIL
-  @CP-API-10 @known-bug
+  @CP-API-10 @known-bug @BUG-CP-01
   Scenario: Buying all the remaining stock makes the plant out of stock
     Given a plant with stock 4 exists in the catalog
     And I am logged in to the Client API as user

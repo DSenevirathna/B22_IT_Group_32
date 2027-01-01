@@ -43,7 +43,7 @@ Feature: Plant Catalog pages
     And the catalog page should show 0 plants
 
   # BUG-CP-02: the page shows "In Stock" and an enabled Buy button, so this scenario is expected to FAIL
-  @CP-UI-06 @known-bug
+  @CP-UI-06 @known-bug @BUG-CP-02
   Scenario: An out-of-stock plant has a red badge and cannot be bought
     Given a plant with stock 0 exists in the catalog
     When I open the Plant Catalog page
@@ -131,7 +131,7 @@ Feature: Plant Catalog pages
     And My Purchases should list that catalog plant with quantity 2 and total price "80.00"
 
   # BUG-CP-03: the total is one item short from quantity 10 (450.00 here), so this scenario is expected to FAIL
-  @CP-UI-16 @known-bug
+  @CP-UI-16 @known-bug @BUG-CP-03
   Scenario: The total price on the buy page is correct for quantity 10
     Given a plant with price "50.00" and stock 20 exists in the catalog
     And I am logged in to the Client App to buy from the catalog
@@ -142,7 +142,7 @@ Feature: Plant Catalog pages
     Then the catalog buy page should show quantity 10 and total price "500.00"
 
   # BUG-CP-04: the page shows "Quantity must be at least 1", so this scenario is expected to FAIL
-  @CP-UI-17 @known-bug
+  @CP-UI-17 @known-bug @BUG-CP-04
   Scenario: The buy page rejects quantity 0 with the correct message
     Given a plant with stock 10 exists in the catalog
     And I am logged in to the Client App to buy from the catalog
