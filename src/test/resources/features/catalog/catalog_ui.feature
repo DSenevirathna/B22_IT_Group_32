@@ -140,3 +140,14 @@ Feature: Plant Catalog pages
     Then the catalog buy page should show quantity 9 and total price "450.00"
     When I enter the quantity 10 on the catalog buy page
     Then the catalog buy page should show quantity 10 and total price "500.00"
+
+  # BUG-CP-04: the page shows "Quantity must be at least 1", so this scenario is expected to FAIL
+  @CP-UI-17 @known-bug
+  Scenario: The buy page rejects quantity 0 with the correct message
+    Given a plant with stock 10 exists in the catalog
+    And I am logged in to the Client App to buy from the catalog
+    When I open the buy page of that catalog plant
+    And I enter the quantity 0 on the catalog buy page
+    And I confirm the purchase on the catalog buy page
+    Then I should be on the buy page of that catalog plant
+    And the quantity error on the catalog buy page should be "Quantity must be greater than 0"
