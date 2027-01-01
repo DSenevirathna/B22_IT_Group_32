@@ -5,6 +5,7 @@ import java.util.Map;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -80,6 +81,16 @@ public class RegistrationApiSteps {
         body.put("confirmPassword", confirmPassword);
         send(body);
     }
+
+        @When("register through the API with username {string} and password {string}")
+    public void registerWithUsernameAndPassword(String username, String password) {
+        Map<String, String> body = data.validBody();
+        body.put("username", username);
+        body.put("password", password);
+        body.put("confirmPassword", password);
+        send(body);
+    }
+
     // checks
 
     @Then("the registered account should have role {string} and status {string}")
@@ -106,5 +117,10 @@ public class RegistrationApiSteps {
     @Then("the registered username should be the one sent")
     public void usernameAsSent() {
         ctx.response.then().body("data.username", equalTo(data.username));
+    }
+    
+    @Then("the registration response should have no error for {string}")
+    public void noErrorFor(String field) {
+        ctx.response.then().body("errors." + field, nullValue());
     }
 }

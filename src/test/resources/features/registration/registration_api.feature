@@ -46,6 +46,26 @@ Feature: Registration API
     Then the response status should be 400
     And the error for "email" should be "Please enter a valid email address"
 
+  Scenario Outline: A username or email that is already used is rejected (case-insensitive)
+    When register through the API with "<field>" set to "<value>"
+    Then the response status should be 409
+    And the error for "<field>" should be "<message>"
+
+    @REG-API-07
+    Examples: Existing email in upper case
+      | field    | value                 | message                     |
+      | email    | USER@QATRAINING.LOCAL | Email is already registered |
+
+    @REG-API-11
+    Examples: Existing username in upper case
+      | field    | value | message                   |
+      | username | USER  | Username is already taken |
+
+    @REG-API-12
+    Examples: Reserved Admin username
+      | field    | value | message                   |
+      | username | admin | Username is already taken |
+
   Scenario Outline: Username length outside 4 to 20 characters is rejected
     When register through the API with a unique username of <length> characters
     Then the response status should be 400
@@ -78,3 +98,10 @@ Feature: Registration API
     When register through the API with password " Secret@123 " and confirm password "Secret@123"
     Then the response status should be 400
     And the error for "confirmPassword" should be "Passwords do not match"
+    
+  @REG-API-15
+  Scenario: Uniqueness is checked only after the other rules pass
+    When register through the API with username "USER" and password "Sec1"
+    Then the response status should be 400
+    And the error for "password" should be "Password must be between 8 and 20 characters"
+    And the registration response should have no error for "username"
