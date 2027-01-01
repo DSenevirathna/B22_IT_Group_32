@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class CatalogUiSteps {
     private final TestContext ctx;
     private final CatalogTestData data;
+    private String categoryPath;
+    private static final Map<String, String> BADGE_COLOURS =
+            Map.of("red", "#dc3545", "orange", "#fd7e14", "green", "#198754");
 
     public CatalogUiSteps(TestContext ctx, CatalogTestData data) {
         this.ctx = ctx;
@@ -45,6 +49,16 @@ public class CatalogUiSteps {
         }
     }
 
+    @Given("a plant with price {string} and stock {int} exists in a known catalog category")
+    public void plantInKnownCategory(String price, int stock) {
+        String main = TestData.unique("O");
+        String sub = TestData.unique("F");
+        categoryPath = main + " > " + sub;
+        int subId = data.createSubCategory(data.createMainCategory(main), sub);
+        ctx.itemName = TestData.unique("Details ");
+        data.plantId = data.createPlant(subId, ctx.itemName, price, String.valueOf(stock));
+    }
+
     // ---- actions ----
 
     @When("I open the Plant Catalog page")
@@ -58,6 +72,15 @@ public class CatalogUiSteps {
 
     @When("I sort the catalog page by {string}")
     public void sortBy(String option) { pages().sortBy(option); }
+
+    @When("I search the catalog page for that plant")
+    public void searchThatPlant() { pages().search(ctx.itemName); }
+
+    @When("I click the name of that plant on the catalog page")
+    public void clickPlantName() { pages().clickPlantName(data.plantId); }
+
+    @When("I open the catalog details page of the plant with id {int}")
+    public void openDetails(int id) { pages().openDetails(id); }
 
     // ---- checks ----
 
@@ -110,4 +133,38 @@ public class CatalogUiSteps {
         assertTrue(prices.size() >= 3, "Too few plants to check the order: " + prices);
         assertEquals(sorted, prices, "The catalog page is not ordered by price");
     }
+
+    @Then("that plant on the catalog page should have a/an {word} badge with the text {string}")
+    public void badge(String colour, String text) {
+        WebElement badge = pages().badge(pages().card(data.plantId));
+        assertEquals(text, badge.getText(), "Wrong stock badge text");
+        assertEquals(BADGE_COLOURS.get(colour), pages().backgroundColour(badge), "Wrong stock badge colour");
+    }
+
+    @Then("the Buy button of that plant on the catalog page should be enabled")
+    public void buyEnabled() {
+        assertTrue(pages().buyButton(pages().card(data.plantId)).isEnabled(), "Buy button is disabled");
+    }
+
+    @Then("the Buy button of that plant on the catalog page should be disabled")
+    public void buyDisabled() {
+        assertFalse(pages().buyButton(pages().card(data.plantId)).isEnabled(), "Buy button is enabled");
+    }
+
+    @Then("the catalog details page should show that plant with price {string} and stock badge {string}")
+    public void detailsContent(String price, String badge) {
+        assertEquals(ctx.itemName, pages().detail("plant-name").getText(), "Wrong name");
+        assertEquals(categoryPath, pages().detail("plant-category").getText(), "Wrong category");
+        assertEquals(price, pages().detail("plant-price").getText(), "Wrong price");
+        assertEquals(badge, pages().detail("stock-badge").getText(), "Wrong stock badge");
+    }
+
+    @Then("the catalog details page should show the Buy button and the {string} link")
+    public void detailsActions(String link) {
+        assertTrue(pages().detail("buy-button").isEnabled(), "Buy button is disabled");
+        assertEquals(link, pages().detail("back-to-catalog").getText().trim(), "Wrong link text");
+    }
+
+    @Then("the catalog details page should not show any plant details")
+    public void noDetails() { assertFalse(pages().detailsShown(), "Plant details are shown"); }
 }

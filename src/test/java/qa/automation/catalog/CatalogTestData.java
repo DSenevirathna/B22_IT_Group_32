@@ -29,9 +29,13 @@ public class CatalogTestData {
         return adminToken;
     }
 
-    public int createMainCategory() { return createCategory(TestData.unique("M"), null); }
+    public int createMainCategory() { return createMainCategory(TestData.unique("M")); }
 
-    public int createSubCategory(int mainId) { return createCategory(TestData.unique("S"), mainId); }
+    public int createMainCategory(String name) { return createCategory(name, null); }
+
+    public int createSubCategory(int mainId) { return createSubCategory(mainId, TestData.unique("S")); }
+
+    public int createSubCategory(int mainId, String name) { return createCategory(name, mainId); }
 
     private int createCategory(String name, Integer parentId) {
         String body = String.format("{\"name\":\"%s\",\"parentId\":%s}", name, parentId);

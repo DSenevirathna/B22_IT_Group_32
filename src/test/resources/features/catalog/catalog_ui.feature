@@ -41,3 +41,43 @@ Feature: Plant Catalog pages
     And I search the catalog page for "xyz123"
     Then I should see the text "No plants found"
     And the catalog page should show 0 plants
+
+  # BUG-CP-02: the page shows "In Stock" and an enabled Buy button, so this scenario is expected to FAIL
+  @CP-UI-06 @known-bug
+  Scenario: An out-of-stock plant has a red badge and cannot be bought
+    Given a plant with stock 0 exists in the catalog
+    When I open the Plant Catalog page
+    And I search the catalog page for that plant
+    Then that plant on the catalog page should have a red badge with the text "Out of Stock"
+    And the Buy button of that plant on the catalog page should be disabled
+
+  @CP-UI-07
+  Scenario: A plant with stock 4 has an orange badge with the number left
+    Given a plant with stock 4 exists in the catalog
+    When I open the Plant Catalog page
+    And I search the catalog page for that plant
+    Then that plant on the catalog page should have an orange badge with the text "Only 4 left"
+    And the Buy button of that plant on the catalog page should be enabled
+
+  @CP-UI-08
+  Scenario: A plant with stock 5 has a green badge without the number
+    Given a plant with stock 5 exists in the catalog
+    When I open the Plant Catalog page
+    And I search the catalog page for that plant
+    Then that plant on the catalog page should have a green badge with the text "In Stock"
+    And the Buy button of that plant on the catalog page should be enabled
+
+  @CP-UI-10
+  Scenario: Clicking a plant name opens its details page
+    Given a plant with price "18.50" and stock 4 exists in a known catalog category
+    When I open the Plant Catalog page
+    And I search the catalog page for that plant
+    And I click the name of that plant on the catalog page
+    Then the catalog details page should show that plant with price "18.50" and stock badge "Only 4 left"
+    And the catalog details page should show the Buy button and the "Back to Catalog" link
+
+  @CP-UI-11
+  Scenario: The details page of an unknown plant shows a message
+    When I open the catalog details page of the plant with id 999
+    Then I should see the text "Plant not found"
+    And the catalog details page should not show any plant details

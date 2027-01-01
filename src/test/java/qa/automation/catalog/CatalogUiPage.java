@@ -3,6 +3,7 @@ package qa.automation.catalog;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.Color;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import qa.automation.common.BasePage;
@@ -58,6 +59,20 @@ public class CatalogUiPage extends BasePage {
 
     public List<WebElement> cards() { return driver.findElements(CARDS); }
 
+    public WebElement card(int plantId) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector(".plant-card[data-id='" + plantId + "']")));
+    }
+
+    public WebElement badge(WebElement card) { return card.findElement(By.cssSelector(".stock-badge")); }
+
+    public WebElement buyButton(WebElement card) { return card.findElement(By.cssSelector(".btn-buy")); }
+
+    // the colour the user really sees, such as "#dc3545"
+    public String backgroundColour(WebElement element) {
+        return Color.fromString(element.getCssValue("background-color")).asHex();
+    }
+
     public List<Integer> plantIds() {
         return cards().stream().map(card -> Integer.valueOf(card.getAttribute("data-id"))).toList();
     }
@@ -70,4 +85,17 @@ public class CatalogUiPage extends BasePage {
 
     // text of one part of a card, such as ".plant-price"
     public String text(WebElement card, String part) { return card.findElement(By.cssSelector(part)).getText(); }
+
+    // ---- plant details ----
+
+    public void openDetails(int plantId) { open("/client/plants/" + plantId); }
+
+    public void clickPlantName(int plantId) { card(plantId).findElement(By.cssSelector(".plant-name")).click(); }
+
+    // one part of the details page, such as "plant-price"
+    public WebElement detail(String testId) { return byTestId(testId); }
+
+    public boolean detailsShown() {
+        return driver.findElement(By.cssSelector("[data-testid='plant-details']")).isDisplayed();
+    }
 }
