@@ -14,6 +14,7 @@ import static io.restassured.RestAssured.given;
 public class PlantApi {
     private static final String PLANTS = "/api/admin/plants";
     private static final String CATEGORIES = "/api/admin/categories";
+    private static final String SALES = "/api/admin/sales";
 
     private static RequestSpecification asAdmin(String token) {
         return given().header("Authorization", "Bearer " + token);
@@ -80,5 +81,18 @@ public class PlantApi {
             return id.intValue();
         }
         return null;
+    }
+
+    static Response createJson(String token, String json) {
+        return asAdmin(token).contentType(ContentType.JSON).body(json).post(PLANTS);
+    }
+
+    static Response sell(String token, int plantId, int quantity) {
+        return asAdmin(token).contentType(ContentType.JSON)
+                .body(JsonOutput.toJson(Map.of("plantId", plantId, "quantity", quantity))).post(SALES);
+    }
+
+    static Response deleteSale(String token, int id) {
+        return asAdmin(token).delete(SALES + "/{id}", id);
     }
 }

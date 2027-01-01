@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -143,5 +144,91 @@ public class PlantApiSteps {
     @When("I list plants with page size {int}")
     public void listPlants(int size) {
         context.response = PlantApi.list(data.token(), size);
+    }
+
+    @Given("an owned plant fixture exists")
+    public void createFixture() {
+        plantExists();
+    }
+
+    @Given("the owned plant fixture has a recorded sale")
+    public void recordSale() {
+        data.sellExistingPlant(plantId);
+    }
+
+    @When("I submit the following plant JSON")
+    public void createFromJson(String json) {
+        String payload = json.replace("{fixtureName}", PlantTestData.uniqueName("PMPlant"));
+        if (payload.contains("{subCategoryId}")) {
+            payload = payload.replace("{subCategoryId}", Integer.toString(data.subcategory().id()));
+        }
+        context.response = data.createPlantJson(payload);
+    }
+
+    @When("I create a valid plant with a name of exactly {int} characters")
+    public void createWithNameLength(int count) {
+        String unique = PlantTestData.uniqueName("PM");
+        plantName = unique + "a".repeat(count - unique.length());
+        context.response = data.createPlant(data.subcategory(), plantName, ORIGINAL_PRICE, ORIGINAL_QUANTITY);
+    }
+
+    @Then("the created plant should have the exact fixture name in storage")
+    public void exactName() {
+        int id = context.response.jsonPath().getInt("data.id");
+        PlantApi.get(data.token(), id).then().statusCode(200).body("data.name", equalTo(plantName));
+    }
+
+    @Then("the created plant should have stored price {string} and quantity {int}")
+    public void verifyCreatedDetails(String price, int quantity) {
+        int id = context.response.jsonPath().getInt("data.id");
+        Response saved = readPlant(id);
+        assertMoney(price, saved.jsonPath().get("data.price"), "Saved price");
+        assertEquals(quantity, saved.jsonPath().getInt("data.quantity"), "Saved quantity");
+    }
+
+    @When("I update only the quantity of the owned plant to {int}")
+    public void updateQuantity(int quantity) {
+        context.response = PlantApi.update(data.token(), plantId, data.subcategory().id(),
+                plantName, ORIGINAL_PRICE, Integer.toString(quantity));
+    }
+
+    @Then("the owned plant should still have its original name and quantity {int}")
+    public void verifyNameAndQuantity(int quantity) {
+        Response saved = readPlant(plantId);
+        assertEquals(plantName, saved.jsonPath().getString("data.name"), "Saved name");
+        assertEquals(quantity, saved.jsonPath().getInt("data.quantity"), "Saved quantity");
+    }
+
+    @When("I request deletion of the owned plant")
+    public void deleteOwnedPlant() {
+        context.response = PlantApi.deletePlant(data.token(), plantId);
+    }
+
+    @Then("the owned plant should still be retrievable")
+    public void verifyPlantStillExists() {
+        PlantApi.get(data.token(), plantId).then().statusCode(200).body("data.name", equalTo(plantName));
+    }
+
+    @When("I rename the owned plant to the name of another fixture")
+    public void renameToExistingName() {
+        String otherName = PlantTestData.uniqueName("PMOther");
+        data.createExistingPlant(otherName, ORIGINAL_PRICE, ORIGINAL_QUANTITY);
+        context.response = PlantApi.update(data.token(), plantId, data.subcategory().id(), otherName, ORIGINAL_PRICE, ORIGINAL_QUANTITY);
+    }
+
+    @Then("the plant response success flag should be {word}")
+    public void responseSuccessFlag(String value) {
+        assertTrue(value.equals("true") || value.equals("false"), "Expected true or false in the scenario");
+        context.response.then().body("success", equalTo(Boolean.parseBoolean(value)));
+    }
+
+    private Response readPlant(int id) {
+        return PlantApi.get(data.token(), id).then().log().ifValidationFails().statusCode(200).extract().response();
+    }
+
+    private static void assertMoney(String expected, Object value, String label) {
+        assertNotNull(value, label);
+        assertEquals(0, new BigDecimal(expected).compareTo(new BigDecimal(value.toString())),
+                () -> label + " should equal " + expected + " but was " + value);
     }
 }

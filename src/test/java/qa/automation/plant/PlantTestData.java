@@ -23,8 +23,10 @@ public class PlantTestData {
 
     private final TestContext context;
     private final Set<Integer> plantIds = new LinkedHashSet<>();
+    private final Set<Integer> saleIds = new LinkedHashSet<>();
     private final List<Integer> categoryIds = new ArrayList<>();
     private String token;
+    private Category parentCategory;
     private Category subcategory;
     private String uiPlantName;
     private Integer submittedUiPlantId;
@@ -55,8 +57,8 @@ public class PlantTestData {
 
     Category subcategory() {
         if (subcategory == null) {
-            Category parent = createMainCategory();
-            subcategory = createCategory(uniqueCategoryName("S"), parent.id());
+            parentCategory = createMainCategory();
+            subcategory = createSubcategory(parentCategory);
         }
         return subcategory;
     }
@@ -70,9 +72,7 @@ public class PlantTestData {
 
     Response createPlant(Category category, String name, String price, String quantity) {
         Response response = PlantApi.create(token(), category.id(), name, price, quantity);
-        if (response.statusCode() == 201) {
-            plantIds.add(response.jsonPath().getInt("data.id"));
-        }
+        trackCreatedPlant(response);
         return response;
     }
 
@@ -82,7 +82,7 @@ public class PlantTestData {
     }
 
     void trackUiSubmission(String name) {
-        uiPlantName = name;
+        uiPlantName = name.trim();
     }
 
     Response savedUiPlant() {
@@ -161,6 +161,9 @@ public class PlantTestData {
                 cleanup.add(() -> { throw failure; });
             }
         }
+        for (int id : saleIds) {
+            cleanup.add(() -> verifyCleanup(PlantApi.deleteSale(token(), id), "sale", id));
+        }
         for (int id : plantIds) {
             cleanup.add(() -> verifyCleanup(PlantApi.deletePlant(token(), id), "plant", id));
         }
@@ -176,5 +179,34 @@ public class PlantTestData {
         int status = response.statusCode();
         assertTrue(status == 200 || status == 204 || status == 404,
                 () -> "Could not clean up " + resource + " " + id + ". HTTP " + status);
+    }
+
+    Category parentCategory() {
+        subcategory();
+        return parentCategory;
+    }
+
+    Category createSubcategory(Category parent) {
+        return createCategory(uniqueCategoryName("S"), parent.id());
+    }
+
+    Response createPlantJson(String json) {
+        Response response = PlantApi.createJson(token(), json);
+        trackCreatedPlant(response);
+        return response;
+    }
+
+    private void trackCreatedPlant(Response response) {
+        if (response.statusCode() == 201) {
+            plantIds.add(response.jsonPath().getInt("data.id"));
+        }
+    }
+
+    int sellExistingPlant(int plantId) {
+        assertTrue(plantIds.contains(plantId), "Can sell only a scenario-owned fixture");
+        int saleId = PlantApi.sell(token(), plantId, 1)
+                .then().log().ifValidationFails().statusCode(201).extract().path("data.id");
+        saleIds.add(saleId);
+        return saleId;
     }
 }
