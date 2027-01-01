@@ -1,9 +1,11 @@
 package qa.automation.registration;
 
+import java.util.List;
 import java.util.Map;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -139,17 +141,25 @@ public class RegistrationUiPage extends BasePage {
     }
 
     // Admin Users list
-    // searches the Admin Users list and returns the row of that exact username
-    public WebElement adminUserRow(String username) {
+ public Map<String, String> adminUserRow(String username) {
         open("/admin/users");
         WebElement search = visible(testId("user-search"));
         search.clear();
         search.sendKeys(username);
         click(testId("user-search-button"));
-        return visible(By.xpath("//td[contains(@class,'user-username')][normalize-space()='" + username + "']/ancestor::tr"));
+        By row = By.xpath("//td[contains(@class,'user-username')][normalize-space()='" + username + "']/ancestor::tr");
+        return wait.ignoring(StaleElementReferenceException.class).until(d -> {
+            List<WebElement> rows = d.findElements(row);
+            if (rows.size() != 1) return null;
+            WebElement r = rows.get(0);
+            return Map.of(
+                    "fullName", cellText(r, "user-fullname"),
+                    "email", cellText(r, "user-email"),
+                    "status", cellText(r, "user-status"));
+        });
     }
 
-    public static String cell(WebElement row, String cellClass) {
+    private static String cellText(WebElement row, String cellClass) {
         return row.findElement(By.cssSelector("td." + cellClass)).getText().trim();
     }
 }

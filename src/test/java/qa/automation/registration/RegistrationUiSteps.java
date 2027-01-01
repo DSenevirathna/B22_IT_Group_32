@@ -1,11 +1,11 @@
 package qa.automation.registration;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.openqa.selenium.WebElement;
 
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -159,9 +159,9 @@ public class RegistrationUiSteps {
 
     @Then("the Admin Users list should show the new client as Active")
     public void adminSeesNewClient() {
-        WebElement row = page().adminUserRow(data.username);
-        assertEquals(RegistrationTestData.FULL_NAME, RegistrationUiPage.cell(row, "user-fullname"));
-        assertEquals(data.email, RegistrationUiPage.cell(row, "user-email"));
-        assertEquals("Active", RegistrationUiPage.cell(row, "user-status"));
+        Map<String, String> row = page().adminUserRow(data.username);
+        assertEquals(RegistrationTestData.FULL_NAME, row.get("fullName"));
+        assertEquals(data.email, row.get("email"));
+        assertEquals("Active", row.get("status"));
     }
 }
