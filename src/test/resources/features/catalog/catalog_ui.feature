@@ -129,3 +129,14 @@ Feature: Plant Catalog pages
     Then the catalog purchase should take me to My Purchases
     And I should see the text "Purchase completed successfully."
     And My Purchases should list that catalog plant with quantity 2 and total price "80.00"
+
+  # BUG-CP-03: the total is one item short from quantity 10 (450.00 here), so this scenario is expected to FAIL
+  @CP-UI-16 @known-bug
+  Scenario: The total price on the buy page is correct for quantity 10
+    Given a plant with price "50.00" and stock 20 exists in the catalog
+    And I am logged in to the Client App to buy from the catalog
+    When I open the buy page of that catalog plant
+    And I enter the quantity 9 on the catalog buy page
+    Then the catalog buy page should show quantity 9 and total price "450.00"
+    When I enter the quantity 10 on the catalog buy page
+    Then the catalog buy page should show quantity 10 and total price "500.00"
