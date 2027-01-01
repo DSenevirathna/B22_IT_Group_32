@@ -26,24 +26,39 @@ public class RegistrationApiSteps {
 
     // requests 
 
-    @When("I register through the API with a unique username and email")
+    @When("register through the API with a unique username and email")
     public void registerValid() {
         send(data.validBody());
     }
 
-    @When("I register through the API with an extra field {string} set to {string}")
+    @When("register through the API with an extra field {string} set to {string}")
     public void registerWithExtraField(String field, String value) {
         Map<String, String> body = data.validBody();
         body.put(field, value);
         send(body);
     }
 
-    @When("I register through the API with an empty JSON body")
+    @When("register through the API with an empty JSON body")
     public void registerEmptyBody() {
         ctx.response = RegistrationApi.registerJson("{}");
     }
 
-    @When("I register through the API with a unique username of {int} characters")
+    // every other field stays valid, so only the changed field can cause an error
+    @When("register through the API with {string} set to {string}")
+    public void registerWithField(String field, String value) {
+        Map<String, String> body = data.validBody();
+        body.put(field, data.fill(value));
+        send(body);
+    }
+
+    @When("register through the API with an email of {int} characters")
+    public void registerWithEmailLength(int length) {
+        Map<String, String> body = data.validBody();
+        body.put("email", data.emailOfLength(length));
+        send(body);
+    }
+
+    @When("register through the API with a unique username of {int} characters")
     public void registerWithUsernameLength(int length) {
         Map<String, String> body = data.validBody();
         data.username = data.usernameOfLength(length);
@@ -51,10 +66,18 @@ public class RegistrationApiSteps {
         send(body);
     }
 
-    @When("I register through the API with a unique username surrounded by spaces")
+    @When("register through the API with a unique username surrounded by spaces")
     public void registerWithSpacedUsername() {
         Map<String, String> body = data.validBody();
         body.put("username", "  " + data.username + "  ");
+        send(body);
+    }
+
+    @When("register through the API with password {string} and confirm password {string}")
+    public void registerWithPasswords(String password, String confirmPassword) {
+        Map<String, String> body = data.validBody();
+        body.put("password", password);
+        body.put("confirmPassword", confirmPassword);
         send(body);
     }
     // checks

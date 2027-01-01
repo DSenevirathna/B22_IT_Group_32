@@ -29,6 +29,11 @@ public class RegistrationTestData {
         body.put("confirmPassword", PASSWORD);
         return body;
     }
+
+    // "{unique}" in a feature file value is replaced with this scenario's suffix
+    public String fill(String value) {
+        return value.replace("{unique}", suffix);
+    }
     
     // a valid username of exactly the given length: random letters, plus this run's digits when it is long enough
     public String usernameOfLength(int length) {
@@ -36,5 +41,13 @@ public class RegistrationTestData {
         StringBuilder name = new StringBuilder();
         for (int i = 0; i < length - digitCount; i++) name.append(LETTERS.charAt(RANDOM.nextInt(LETTERS.length())));
         return name + suffix.substring(suffix.length() - digitCount);
+    }
+    
+    // a valid-format email of the given length
+    public String emailOfLength(int length) {
+        String domain = "@test.com";
+        StringBuilder local = new StringBuilder("e" + suffix);
+        while (local.length() < length - domain.length()) local.append('a');
+        return local.substring(0, length - domain.length()) + domain;
     }
 }
