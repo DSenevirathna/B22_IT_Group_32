@@ -11,6 +11,16 @@ Feature: Registration API
     And the registered account should have role "CLIENT" and status "ACTIVE"
     And the registration response should not contain a password or token
 
+  # BUG-REG-API-01: an account registered through the API cannot log in (404 "User not found"),
+  # so this scenario is expected to FAIL at the login step
+  @REG-API-01 @known-bug @BUG-REG-API-01
+  Scenario: A client registered through the API can log in with the new account
+    When register through the API with a unique username and email
+    Then the response status should be 201
+    When log in to the Client API with the newly registered account
+    Then the response status should be 200
+    And the message should be "Login successful"
+
   @REG-API-02
   Scenario: An extra "role" field still creates a Client
     When register through the API with an extra field "role" set to "ADMIN"

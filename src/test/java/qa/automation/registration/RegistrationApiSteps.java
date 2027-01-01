@@ -82,13 +82,18 @@ public class RegistrationApiSteps {
         send(body);
     }
 
-        @When("register through the API with username {string} and password {string}")
+    @When("register through the API with username {string} and password {string}")
     public void registerWithUsernameAndPassword(String username, String password) {
         Map<String, String> body = data.validBody();
         body.put("username", username);
         body.put("password", password);
         body.put("confirmPassword", password);
         send(body);
+    }
+
+    @When("log in to the Client API with the newly registered account")
+    public void loginWithNewAccount() {
+        ctx.response = RegistrationApi.clientLogin(data.username, data.password);
     }
 
     // checks
@@ -107,7 +112,6 @@ public class RegistrationApiSteps {
                 .body("data", not(hasKey("confirmPassword")))
                 .body("data", not(hasKey("token")));
     }
-
     
     @Then("the registered username should be the one sent, without the spaces")
     public void usernameTrimmed() {

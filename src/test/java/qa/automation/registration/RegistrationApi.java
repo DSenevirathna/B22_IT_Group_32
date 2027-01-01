@@ -9,6 +9,7 @@ import io.restassured.response.Response;
 // Registration requests send no token, so the caller is a Guest 
 public class RegistrationApi {
     private static final String REGISTER = "/api/client/public/auth/register";
+    private static final String CLIENT_LOGIN = "/api/client/public/auth/login";
 
     public static Response register(Map<String, String> fields) {
         return registerJson(toJson(fields));
@@ -16,6 +17,12 @@ public class RegistrationApi {
 
     public static Response registerJson(String json) {
         return given().contentType(ContentType.JSON).body(json).post(REGISTER);
+    }
+
+    public static Response clientLogin(String username, String password) {
+        return given().contentType(ContentType.JSON)
+                .body(toJson(Map.of("username", username, "password", password)))
+                .post(CLIENT_LOGIN);
     }
 
     // builds a JSON object from text fields
