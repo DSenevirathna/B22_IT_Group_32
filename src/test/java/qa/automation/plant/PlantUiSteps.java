@@ -10,13 +10,19 @@ import qa.automation.common.TestContext;
 import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class PlantUiSteps {
+    private static final String PRICE = "12.50";
+    private static final String QUANTITY = "10";
+
     private final TestContext context;
     private final PlantTestData data;
     private String plantName;
@@ -25,6 +31,8 @@ public class PlantUiSteps {
     private String paginationSearch;
     private final Set<String> paginationPlants = new LinkedHashSet<>();
     private String remainingPlant;
+    private int plantId;
+    private String missingId;
 
     public PlantUiSteps(TestContext context, PlantTestData data) {
         this.context = context;
@@ -168,5 +176,183 @@ public class PlantUiSteps {
         assertEquals(expectedQuantity, row.quantity(), "Displayed quantity");
         assertEquals(expectedBadge, row.hasLowBadge(),
                 () -> "Low badge visibility for quantity " + expectedQuantity);
+    }
+
+    @Then("the invalid plant submission should not create a record")
+    public void checkInvalidSubmissionDidNotSave() {
+        assertNull(data.savedUiPlant(), "The invalid form submission created a plant");
+    }
+
+    @Given("an owned UI plant fixture exists")
+    public void uiFixture() {
+        plantName = PlantTestData.uniqueName("PMPlant");
+        plantId = data.createExistingPlant(plantName, PRICE, QUANTITY);
+    }
+
+    @Given("the owned UI plant fixture has a recorded sale")
+    public void sellFixture() {
+        data.sellExistingPlant(plantId);
+    }
+
+    @Given("an owned UI plant ID no longer exists")
+    public void removedFixture() {
+        uiFixture();
+        data.deleteExistingPlant(plantId);
+        missingId = Integer.toString(plantId);
+    }
+
+    @When("I edit the owned plant from the admin list")
+    public void editFixture() {
+        page().openPlantEdit(plantName, plantId);
+    }
+
+    @When("I open the edit page for the removed plant ID")
+    public void editRemovedFixture() {
+        page().openEditPage(missingId);
+    }
+
+    @Then("the edit page should report that the plant was not found")
+    public void editPageReportsNotFound() {
+        PlantUiPage plants = page();
+        plants.waitForLabel("Plant not found");
+        assertTrue(plants.hasBackToPlants(), "Expected the Back to Plants action");
+        assertFalse(plants.hasPlantEditor(), "An unknown plant should not have an editable form");
+    }
+
+    @Then("the edit form should show the original price with two decimals")
+    public void checkEditFormPrice() {
+        PlantUiPage plants = page();
+        plants.waitForLabel("Edit Plant");
+        assertEquals("12.50", plants.fieldValue("Price"), "Prepopulated edit price");
+    }
+
+    @When("I save the edited plant with quantity {string}")
+    public void saveQuantity(String quantity) {
+        PlantUiPage plants = page();
+        plants.changeField("Quantity", quantity);
+        plants.saveForm();
+    }
+
+    @When("I save the edited plant with price {string}")
+    public void savePrice(String price) {
+        expectedPrice = new BigDecimal(price);
+        PlantUiPage plants = page();
+        plants.changeField("Price", price);
+        plants.saveForm();
+    }
+
+    @Then("the updated quantity {int} should be listed under the original name")
+    public void checkUpdatedQuantity(int expected) {
+        PlantUiPage plants = page();
+        plants.waitForLabel("Plant updated successfully");
+        plants.waitForListRoute();
+        plants.search(plantName);
+        assertEquals(expected, plants.plantDetails(plantName).quantity(), "Displayed quantity");
+        assertEquals(plantName, readOwnedPlant().jsonPath().getString("data.name"), "Original name");
+    }
+
+    @Then("the edited price should be shown on the plant list")
+    public void checkUpdatedPrice() {
+        PlantUiPage plants = page();
+        plants.waitForLabel("Plant updated successfully");
+        plants.waitForListRoute();
+        plants.search(plantName);
+        assertEquals(0, expectedPrice.compareTo(plants.plantDetails(plantName).price()), "Listed price");
+    }
+
+    @When("I open the new plant form with a subcategory fixture available")
+    public void openAddWithCategory() {
+        data.subcategory();
+        page().openAddForm();
+    }
+
+    @Then("the category dropdown should group the subcategory under its nonselectable parent")
+    public void checkCategoryChoices() {
+        PlantUiPage plants = page();
+        assertEquals("Select a category", plants.categoryPlaceholder());
+        assertEquals(data.parentCategory().name(), plants.parentGroupFor(data.subcategory()));
+        assertTrue(plants.canSelectCategory(data.subcategory().id()), "Subcategory should be selectable");
+        assertFalse(plants.canSelectCategory(data.parentCategory().id()), "Parent must not be selectable");
+    }
+
+    @When("I try to add the fixture name in a different case on the admin form")
+    public void tryUiDuplicate() {
+        String updatedName = plantName.toUpperCase(Locale.ROOT);
+        data.trackUiSubmission(updatedName);
+        page().addPlant(updatedName, data.subcategory(), PRICE, QUANTITY);
+    }
+
+    @When("I open the delete confirmation for the owned plant")
+    public void openDeleteConfirmation() {
+        page().chooseDelete(plantName);
+    }
+
+    @Then("the plant delete dialog should name the plant and offer Cancel and Delete")
+    public void checkDeleteConfirmation() {
+        PlantUiPage plants = page();
+        String message = plants.deleteDialogMessage();
+        assertTrue(message.contains("Are you sure you want to delete the plant"), message);
+        assertTrue(message.contains(plantName), "Expected the dialog to name the plant");
+        assertTrue(plants.hasDeleteDialogAction("Cancel"), "Cancel button");
+        assertTrue(plants.hasDeleteDialogAction("Delete"), "Delete button");
+    }
+
+    @When("I choose {string} in the plant delete dialog")
+    public void chooseDeleteAction(String action) {
+        page().chooseDeleteDialogAction(action);
+    }
+
+    @Then("the plant should be deleted and absent from the admin list")
+    public void plantDeleted() {
+        PlantUiPage plants = page();
+        plants.waitForLabel("Plant deleted successfully");
+        plants.search(plantName);
+        plants.waitForEmptyResults();
+        PlantApi.get(data.token(), plantId).then().statusCode(404);
+    }
+
+    @Then("the app should refuse deletion because of sales and keep the plant")
+    public void soldPlantRemains() {
+        page().waitForLabel("Plant cannot be deleted because it has sales records.");
+        plantRemains();
+    }
+
+    @Then("the owned plant should remain in the admin list")
+    public void plantRemains() {
+        PlantUiPage plants = page();
+        plants.search(plantName);
+        plants.waitForPlantRow(plantName);
+        assertEquals(plantName, readOwnedPlant().jsonPath().getString("data.name"));
+    }
+
+    @When("I submit a new plant form with a price of {string} and quantity {string}")
+    public void submitNewPlant(String price, String quantity) {
+        plantName = PlantTestData.uniqueName("PMPlant");
+        submitOwnedName(plantName, price, quantity);
+    }
+
+    private void submitOwnedName(String inputName, String price, String quantity) {
+        data.trackUiSubmission(inputName);
+        page().addPlant(inputName, data.subcategory(), price, quantity);
+    }
+
+    @Then("the created plant should have zero quantity and a Low badge")
+    public void checkCreatedZeroStock() {
+        page().waitForCreationMessage();
+        checkAdminBadge(plantName, 0);
+    }
+
+    private void checkAdminBadge(String plantName, int quantity) {
+        PlantUiPage plants = page();
+        plants.search(plantName);
+        PlantUiPage.StockDetails stock = plants.stockDetails(plantName);
+        assertEquals(quantity, stock.quantity(), "Displayed quantity");
+        assertTrue(stock.hasLowBadge(), "Expected a Low badge for quantity " + quantity);
+    }
+
+    private Response readOwnedPlant() {
+        Response response = PlantApi.get(data.token(), plantId);
+        response.then().statusCode(200);
+        return response;
     }
 }

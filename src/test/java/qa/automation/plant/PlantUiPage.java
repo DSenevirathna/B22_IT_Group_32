@@ -11,6 +11,7 @@ import org.openqa.selenium.support.ui.Select;
 import qa.automation.common.BasePage;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -42,6 +43,12 @@ public class PlantUiPage extends BasePage {
     private static final By STOCK_BADGES = By.cssSelector(".badge, .stock-badge, [data-testid='low-stock-badge']");
     private static final Pattern INTEGER = Pattern.compile("[0-9]+");
     private static final Pattern DECIMAL = Pattern.compile("[0-9]+(?:\\.[0-9]+)?");
+
+    private static final By DIALOG = By.cssSelector(
+            "#confirm-dialog, [role='dialog'], dialog[open], .modal.show, [data-testid='confirm-dialog']");
+
+    private static final By DELETE = By.cssSelector(
+            ".btn-delete, [aria-label='Delete'], [title='Delete'], [data-testid='plant-delete']");
 
     public PlantUiPage(WebDriver driver) {
         super(driver);
@@ -239,5 +246,118 @@ public class PlantUiPage extends BasePage {
         }
         assertNotNull(result, () -> "Expected a plant table column labeled " + Arrays.toString(labels));
         return result;
+    }
+
+    void openAddForm() {
+        open(ADD_PATH);
+    }
+
+    void openEditPage(String id) {
+        open(LIST_PATH + "/edit/" + id);
+    }
+
+    void openPlantEdit(String name, int id) {
+        search(name);
+        WebElement link = readPlantRow(name, row -> row.findElements(
+                        By.cssSelector("a[href*='/admin/plants/edit/" + id + "']")).stream()
+                .findFirst().orElse(null));
+        click(link);
+        wait.until(ExpectedConditions.urlContains(LIST_PATH + "/edit/" + id));
+    }
+
+    void changeField(String label, String value) {
+        enter(field(label), value);
+    }
+
+    String fieldValue(String label) {
+        return field(label).getDomProperty("value");
+    }
+
+    void saveForm() {
+        clickButton("Save");
+    }
+
+    void waitForListRoute() {
+        wait.until(browser -> LIST_PATH.equals(URI.create(browser.getCurrentUrl()).getPath()));
+    }
+
+    void waitForLabel(String text) {
+        waitForText(text);
+    }
+
+    boolean hasBackToPlants() {
+        return visibleElements(By.xpath("//*[self::a or self::button][normalize-space(.)='Back to Plants']"))
+                .stream().findAny().isPresent();
+    }
+
+    boolean hasPlantEditor() {
+        return !visibleElements(By.xpath("//label[contains(normalize-space(.),'Plant Name')]")).isEmpty();
+    }
+
+    String categoryPlaceholder() {
+        return new Select(field("Category")).getOptions().getFirst().getText().trim();
+    }
+
+    String parentGroupFor(PlantTestData.Category subcategory) {
+        By option = By.cssSelector("option[value='" + subcategory.id() + "']");
+        return wait.until(ExpectedConditions.refreshed(browser -> {
+            for (WebElement child : field("Category").findElements(option)) {
+                List<WebElement> groups = child.findElements(By.xpath("./parent::optgroup"));
+                if (!groups.isEmpty()) {
+                    return groups.getFirst().getDomAttribute("label");
+                }
+            }
+            return null;
+        }));
+    }
+
+    boolean canSelectCategory(int id) {
+        return new Select(field("Category")).getOptions().stream()
+                .anyMatch(option -> option.isEnabled() && Integer.toString(id).equals(option.getDomProperty("value")));
+    }
+
+    void chooseDelete(String plantName) {
+        search(plantName);
+        WebElement delete = readPlantRow(plantName, row -> row.findElements(DELETE).stream()
+                .filter(WebElement::isDisplayed).findFirst()
+                .orElseGet(() -> row.findElements(By.xpath(".//button[normalize-space(.)='Delete']")).stream()
+                        .filter(WebElement::isDisplayed).findFirst().orElse(null)));
+        click(delete);
+    }
+
+    String deleteDialogMessage() {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(DIALOG)).getText();
+    }
+
+    boolean hasDeleteDialogAction(String action) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(DIALOG))
+                .findElements(action(action)).stream().anyMatch(WebElement::isDisplayed);
+    }
+
+    void chooseDeleteDialogAction(String choice) {
+        WebElement dialog = wait.until(ExpectedConditions.visibilityOfElementLocated(DIALOG));
+        click(dialog.findElement(action(choice)));
+    }
+
+    void waitForPlantRow(String name) {
+        readPlantRow(name, row -> row.getText());
+    }
+
+    private void click(WebElement element) {
+        WebElement ready = wait.until(ExpectedConditions.elementToBeClickable(element));
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", ready);
+        try {
+            ready.click();
+        } catch (ElementClickInterceptedException intercepted) {
+            ready.sendKeys(Keys.ENTER);
+        }
+    }
+
+    private static By action(String label) {
+        return By.xpath(".//*[self::a or self::button][normalize-space(.)='" + label + "']");
+    }
+
+    private List<WebElement> visibleElements(By selector) {
+        return driver.findElements(selector).stream().filter(WebElement::isDisplayed).toList();
     }
 }
