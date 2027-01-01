@@ -54,7 +54,6 @@ public class SalesPages extends BasePage {
         wait.until(ExpectedConditions.urlContains("/admin/sales/new"));
     }
 
-    // lets the page receive only this plant from the app, as if no other plant existed
     public void receiveOnlyPlant(String plantName) {
         String script = """
                 const realFetch = window.fetch;
@@ -87,7 +86,6 @@ public class SalesPages extends BasePage {
 
     public String selectedPlant() { return new Select(field("Plant")).getFirstSelectedOption().getText(); }
 
-    // every option except the first one, "Select a plant"
     public List<String> plantOptions() {
         return new Select(field("Plant")).getOptions().stream().skip(1).map(WebElement::getText).toList();
     }
@@ -107,7 +105,6 @@ public class SalesPages extends BasePage {
         waitForList();
     }
 
-    // the list keeps its search in the address, so this shows only the sales that match the text
     public void openSalesOf(String text) {
         open("/admin/sales?search=" + text);
         waitForList();
@@ -152,7 +149,6 @@ public class SalesPages extends BasePage {
 
     public String listSummary() { return driver.findElement(LIST_SUMMARY).getText(); }
 
-    // empty when the page shows no message
     public String alertText() {
         return driver.findElements(ALERT_TEXT).stream().map(WebElement::getText).findFirst().orElse("");
     }
@@ -168,7 +164,6 @@ public class SalesPages extends BasePage {
     }
 
     public void confirmDelete() {
-        // the dialog ignores clicks while it slides in; it takes the focus once it is ready
         wait.until(d -> d.switchTo().activeElement().equals(d.findElement(DIALOG)));
         click(DIALOG_DELETE);
     }
@@ -180,7 +175,6 @@ public class SalesPages extends BasePage {
         });
     }
 
-    // CSS cannot match text, so a row is found by its plant name with XPath
     private static By rowOf(String plantName) {
         return By.xpath("//tbody[@id='sales-body']/tr[td[normalize-space()='" + plantName + "']]");
     }
@@ -189,7 +183,6 @@ public class SalesPages extends BasePage {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(rowOf(plantName)));
     }
 
-    // typing into a date field depends on the language of Chrome, so the value (yyyy-MM-dd) is set directly
     private void setDate(String label, String date) {
         ((JavascriptExecutor) driver).executeScript("arguments[0].value = arguments[1]", field(label), date);
     }
@@ -198,7 +191,6 @@ public class SalesPages extends BasePage {
 
     public void openDashboard() { open("/admin/dashboard"); }
 
-    // value is the end of the data-testid, such as total-sales
     public String dashboardValue(String value) {
         By locator = By.cssSelector("[data-testid='dashboard-" + value + "']");
         wait.until(ExpectedConditions.not(ExpectedConditions.textToBe(locator, "…")));   // still loading
@@ -219,7 +211,6 @@ public class SalesPages extends BasePage {
 
     public String currentPath() { return URI.create(driver.getCurrentUrl()).getPath(); }
 
-    // the message below a field has the id of the field plus "-error"
     public String errorBelow(String label) { return textOf(By.id(field(label).getDomAttribute("id") + "-error")); }
 
     private String textOf(By locator) {

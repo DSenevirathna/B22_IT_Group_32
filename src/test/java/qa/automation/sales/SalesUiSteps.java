@@ -132,7 +132,6 @@ public class SalesUiSteps {
         pages().search(sales.nameOf(plant).split(" ")[0].toUpperCase());
     }
 
-    // the plants of one scenario share a number in their names, so searching for it lists only their sales
     @When("I choose the customer type {string} in the sales list of these plants")
     public void chooseCustomerType(String type) {
         String number = sales.plants.values().iterator().next().name().replaceAll("\\D", "");
@@ -144,7 +143,7 @@ public class SalesUiSteps {
     @When("I filter the sales list of the plant for sale from {string} to {string}")
     public void filterByDate(String from, String to) {
         pages().openSalesOf(sales.plant.name());
-        pages().saleRow(sales.plant.name());   // the sale is listed before the filter is used
+        pages().saleRow(sales.plant.name());
         pages().filterBySoldDate(from, to);
     }
 
@@ -176,7 +175,6 @@ public class SalesUiSteps {
         assertEquals("/admin/sales", pages().currentPath());
     }
 
-    // {plant} in the expected text stands for the unique name of the plant
     @Then("the delete sale dialog should ask {string}")
     public void dialogAsks(String question) {
         assertEquals(question.replace("{plant}", sales.plant.name()), pages().deleteDialogMessage());
@@ -272,7 +270,7 @@ public class SalesUiSteps {
 
     @Then("the dashboard link should open {string} with the heading {string}")
     public void linkOpens(String path, String heading) {
-        String title = pages().pageTitle();   // waits until the page is shown
+        String title = pages().pageTitle(); 
         assertEquals(path, pages().currentPath(), "page opened by the link");
         assertEquals(heading, title, "heading");
     }

@@ -21,7 +21,6 @@ public class SalesApi {
 
     // ---------- sales ----------
 
-    // quantity is a Number so that a decimal such as 2.5 can be sent too
     public static Response sell(String token, int plantId, Number quantity) {
         return postSale(token, String.format("{\"plantId\":%d,\"quantity\":%s}", plantId, quantity));
     }
@@ -35,7 +34,6 @@ public class SalesApi {
         return postSale(token, String.format("{\"quantity\":%d}", quantity));
     }
 
-    // an ID that is not a number, such as abc, is sent as text
     public static Response sellPlantWithId(String token, String plantId, int quantity) {
         String id = plantId.matches("\\d+") ? plantId : "\"" + plantId + "\"";
         return postSale(token, String.format("{\"plantId\":%s,\"quantity\":%d}", id, quantity));

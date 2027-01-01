@@ -34,7 +34,6 @@ public class SalesApiSteps {
     }
 
     // ---------- test data ----------
-
     private Plant createPlant(String name, String price, int stock) {
         if (sales.subCategoryId == null) sales.subCategoryId = TestData.createSubCategory(ctx.token);
         int id = SalesApi.createPlant(ctx.token, sales.subCategoryId, name, price, stock)
@@ -49,7 +48,6 @@ public class SalesApiSteps {
         sales.plants.put(sales.plant.name(), sales.plant);
     }
 
-    // "Snake Plant" is created as "Snake12345678 Plant", so its name is unique
     @Given("these plants are for sale:")
     public void namedPlantsForSale(DataTable table) {
         String number = TestData.unique("");
@@ -219,8 +217,7 @@ public class SalesApiSteps {
                 "low stock plants");
     }
 
-    // ---------- cleanup ----------
-
+    
     // removes only what this scenario created: sales first, then plants, then categories
     @After("@sm")
     public void removeSalesTestData() {
@@ -235,9 +232,7 @@ public class SalesApiSteps {
         SalesApi.deleteCategory(ctx.token, mainCategoryId).then().statusCode(200);
     }
 
-    // ---------- helpers ----------
-
-    // reads decimals exactly: by default REST Assured rounds large amounts such as the total revenue
+    
     private static JsonPath exactJson(Response response) {
         return response.then().statusCode(200).extract()
                 .jsonPath(JsonPathConfig.jsonPathConfig().numberReturnType(NumberReturnType.BIG_DECIMAL));
