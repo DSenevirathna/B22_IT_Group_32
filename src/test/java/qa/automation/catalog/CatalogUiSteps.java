@@ -154,7 +154,7 @@ public class CatalogUiSteps {
         assertEquals(sorted, prices, "The catalog page is not ordered by price");
     }
 
-    @Then("that plant on the catalog page should have a/an {word} badge with the text {string}")
+    @Then("the stock badge of that plant on the catalog page should be {word} with the text {string}")
     public void badge(String colour, String text) {
         WebElement badge = pages().badge(pages().card(data.plantId));
         assertEquals(text, badge.getText(), "Wrong stock badge text");
