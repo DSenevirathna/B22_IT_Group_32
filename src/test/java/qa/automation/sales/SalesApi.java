@@ -19,6 +19,8 @@ public class SalesApi {
         return as(token).contentType(ContentType.JSON).body(body).post(SALES);
     }
 
+    // ---------- sales ----------
+
     // quantity is a Number so that a decimal such as 2.5 can be sent too
     public static Response sell(String token, int plantId, Number quantity) {
         return postSale(token, String.format("{\"plantId\":%d,\"quantity\":%s}", plantId, quantity));
@@ -29,6 +31,22 @@ public class SalesApi {
                 plantId, quantity, quantity));
     }
 
+    public static Response sellWithoutPlant(String token, int quantity) {
+        return postSale(token, String.format("{\"quantity\":%d}", quantity));
+    }
+
+    // an ID that is not a number, such as abc, is sent as text
+    public static Response sellPlantWithId(String token, String plantId, int quantity) {
+        String id = plantId.matches("\\d+") ? plantId : "\"" + plantId + "\"";
+        return postSale(token, String.format("{\"plantId\":%s,\"quantity\":%d}", id, quantity));
+    }
+
+    public static Response buyAsClient(String clientToken, int plantId, int quantity) {
+        return as(clientToken).contentType(ContentType.JSON)
+                .body(String.format("{\"plantId\":%d,\"quantity\":%d}", plantId, quantity))
+                .post("/api/client/purchases");
+    }
+
     public static Response list(String token, Map<String, ?> query) {
         return as(token).queryParams(query).get(SALES);
     }
@@ -37,16 +55,30 @@ public class SalesApi {
         return as(token).delete(SALES + "/{id}", saleId);
     }
 
+    // ---------- dashboard ----------
+
     public static Response dashboardSummary(String token) {
         return as(token).get("/api/admin/dashboard/summary");
     }
 
-    // the plant and category calls below only prepare, check and remove the data a sale needs
+    public static Response listUsers(String token, Map<String, ?> query) {
+        return as(token).queryParams(query).get("/api/admin/users");
+    }
+
+    // ---------- plants and categories: only to prepare, check and remove the data a sale needs ----------
+
+    private static String plantBody(int subCategoryId, String name, String price, int stock) {
+        return String.format("{\"name\":\"%s\",\"categoryId\":%d,\"price\":%s,\"quantity\":%d}",
+                name, subCategoryId, price, stock);
+    }
+
     public static Response createPlant(String token, int subCategoryId, String name, String price, int stock) {
-        return as(token).contentType(ContentType.JSON)
-                .body(String.format("{\"name\":\"%s\",\"categoryId\":%d,\"price\":%s,\"quantity\":%d}",
-                        name, subCategoryId, price, stock))
-                .post(PLANTS);
+        return as(token).contentType(ContentType.JSON).body(plantBody(subCategoryId, name, price, stock)).post(PLANTS);
+    }
+
+    public static Response updatePlant(String token, int plantId, int subCategoryId, String name, String price, int stock) {
+        return as(token).contentType(ContentType.JSON).body(plantBody(subCategoryId, name, price, stock))
+                .put(PLANTS + "/{id}", plantId);
     }
 
     public static Response getPlant(String token, int plantId) {

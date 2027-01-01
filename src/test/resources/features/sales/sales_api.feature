@@ -70,6 +70,24 @@ Feature: Sales Management API
     Then the response status should be 200
     And the message should be "Sales retrieved successfully"
 
+  @SM-API-07
+  Scenario: Reject a sale without a plant
+    When I try to sell 1 unit without naming a plant
+    Then the response status should be 400
+    And the error for "plantId" should be "Plant is required"
+
+  @SM-API-08
+  Scenario: Reject a plant ID that is not a number
+    When I try to sell 1 unit of the plant with the ID "abc"
+    Then the response status should be 400
+    And the error for "plantId" should be "Plant must be a valid plant ID"
+
+  @SM-API-09
+  Scenario: Reject a plant ID that does not exist
+    When I try to sell 1 unit of the plant with the ID "9999"
+    Then the response status should be 400
+    And the error for "plantId" should be "Plant not found"
+
   @SM-API-10
   Scenario: Reject a sale of a plant that is out of stock
     Given a plant for sale with price "100.00" and stock 0
@@ -78,6 +96,16 @@ Feature: Sales Management API
     And the message should be "This plant is out of stock"
     And the remaining stock of the plant for sale should be 0
 
+  @SM-API-11
+  Scenario: A sale keeps its price after the plant price changes
+    Given a plant for sale with price "100.00" and stock 10
+    And 2 units of the plant for sale have already been sold
+    And the price of the plant for sale has since changed to "150.00"
+    When I search the sales for the plant for sale
+    Then the response status should be 200
+    And the message should be "Sales retrieved successfully"
+    And that sale should still have unit price "100.00" and total price "200.00"
+
   @SM-API-12
   Scenario: Deleting a sale returns its quantity to stock
     Given a plant for sale with price "100.00" and stock 10
@@ -85,6 +113,7 @@ Feature: Sales Management API
     When I delete that sale
     Then the response status should be 200
     And the message should be "Sale deleted successfully"
+    And the response should contain no sale data
     And the remaining stock of the plant for sale should be 10
     And the plant for sale should have no sales
 
@@ -106,7 +135,7 @@ Feature: Sales Management API
 
   @SM-API-15
   Scenario: The dashboard counts plants with stock below 5, including 0, as low stock
-    Given the plant counts on the dashboard are known
+    Given the current dashboard summary is known
     And plants for sale with stock 0, 4 and 5
     When I request the dashboard summary
     Then the response status should be 200
