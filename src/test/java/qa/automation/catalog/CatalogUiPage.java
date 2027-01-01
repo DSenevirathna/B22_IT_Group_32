@@ -22,6 +22,9 @@ public class CatalogUiPage extends BasePage {
                 By.cssSelector("[data-testid='" + testId + "']")));
     }
 
+    // waits until the element is visible and enabled, then clicks it
+    private void click(WebElement element) { wait.until(ExpectedConditions.elementToBeClickable(element)).click(); }
+
     // ---- catalog ----
 
     public void openCatalog() {
@@ -45,7 +48,7 @@ public class CatalogUiPage extends BasePage {
         WebElement box = byTestId("catalog-search");
         box.clear();
         box.sendKeys(text);
-        waitForNewResult(() -> byTestId("catalog-search-button").click());
+        waitForNewResult(() -> click(byTestId("catalog-search-button")));
     }
 
     public void filterByCategory(int categoryId) {
@@ -91,7 +94,9 @@ public class CatalogUiPage extends BasePage {
 
     public void openDetails(int plantId) { open("/client/plants/" + plantId); }
 
-    public void clickPlantName(int plantId) { card(plantId).findElement(By.cssSelector(".plant-name")).click(); }
+    public void clickPlantName(int plantId) { click(card(plantId).findElement(By.cssSelector(".plant-name"))); }
+
+    public void clickBuy(int plantId) { click(buyButton(card(plantId))); }
 
     // one part of the details page, such as "plant-price"
     public WebElement detail(String testId) { return byTestId(testId); }
@@ -109,7 +114,7 @@ public class CatalogUiPage extends BasePage {
     public void clientLogin() {
         byTestId("login-username").sendKeys(Config.CLIENT_USER);
         byTestId("login-password").sendKeys(Config.CLIENT_PASS);
-        byTestId("login-submit").click();
+        click(byTestId("login-submit"));
         wait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/client/login")));
     }
 
@@ -129,6 +134,8 @@ public class CatalogUiPage extends BasePage {
         box.clear();
         box.sendKeys(String.valueOf(quantity));
     }
+
+    public void confirmPurchase() { click(byTestId("confirm-purchase")); }
 
     public String quantity() { return byTestId("buy-quantity").getAttribute("value"); }
 

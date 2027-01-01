@@ -89,7 +89,7 @@ public class CatalogUiSteps {
     }
 
     @When("I click Buy for that plant on the catalog page")
-    public void clickBuy() { pages().buyButton(pages().card(data.plantId)).click(); }
+    public void clickBuy() { pages().clickBuy(data.plantId); }
 
     @When("I log in as a Client on the login page opened by the catalog")
     public void loginAfterBuy() { pages().clientLogin(); }
@@ -101,7 +101,7 @@ public class CatalogUiSteps {
     public void enterQuantity(int quantity) { pages().enterQuantity(quantity); }
 
     @When("I confirm the purchase on the catalog buy page")
-    public void confirmPurchase() { pages().buyPart("confirm-purchase").click(); }
+    public void confirmPurchase() { pages().confirmPurchase(); }
 
     // ---- checks ----
 
