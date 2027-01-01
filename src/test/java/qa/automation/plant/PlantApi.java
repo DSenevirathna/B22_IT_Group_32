@@ -24,7 +24,7 @@ public class PlantApi {
                 "name", name,
                 "categoryId", categoryId,
                 "price", new BigDecimal(price),
-                "quantity", Integer.parseInt(quantity)));
+                "quantity", Long.parseLong(quantity)));
     }
 
     public static Response create(String token, int categoryId, String name, String price, String quantity) {
@@ -47,11 +47,12 @@ public class PlantApi {
         return asAdmin(token).queryParam("size", size).get(PLANTS);
     }
 
-    static Response findByName(String token, String name, int page) {
-        return asAdmin(token).queryParam("search", name)
-                .queryParam("page", page)
-                .queryParam("size", 100)
-                .get(PLANTS);
+    static Response listFirstPage(String token) {
+        return asAdmin(token).get(PLANTS);
+    }
+
+    static Response listPage(String token, int page) {
+        return asAdmin(token).queryParam("page", page).get(PLANTS);
     }
 
     static Response createCategory(String token, String name, Integer parentId) {

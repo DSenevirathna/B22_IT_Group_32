@@ -27,6 +27,7 @@ public class PlantTestData {
     private String token;
     private Category subcategory;
     private String uiPlantName;
+    private Integer submittedUiPlantId;
 
     public PlantTestData(TestContext context) {
         this.context = context;
@@ -84,32 +85,63 @@ public class PlantTestData {
         uiPlantName = name;
     }
 
-    private void findSubmittedPlant() {
-        int page = 0;
-        int totalPages;
-        do {
-            Response response = PlantApi.findByName(token(), uiPlantName, page);
-            response.then().statusCode(200);
-            List<Map<String, Object>> matches = response.jsonPath().getList("data.content");
-            assertNotNull(matches, "Expected the plant search response to contain data.content");
-            for (Map<String, Object> plant : matches) {
-                if (uiPlantName.equals(plant.get("name"))
-                        && belongsToScenarioSubcategory(plant)) {
-                    plantIds.add(((Number) plant.get("id")).intValue());
-                }
-            }
-            totalPages = response.jsonPath().getInt("data.totalPages");
-            page++;
-        } while (page < totalPages);
+    Response savedUiPlant() {
+        findSubmittedPlant();
+        if (submittedUiPlantId == null) {
+            return null;
+        }
+        Response details = PlantApi.get(token(), submittedUiPlantId);
+        details.then().log().ifValidationFails().statusCode(200);
+        return details;
     }
 
-    private boolean belongsToScenarioSubcategory(Map<String, Object> plant) {
+    private void findSubmittedPlant() {
+        if (uiPlantName == null || submittedUiPlantId != null) {
+            return;
+        }
+        Response firstPage = PlantApi.listFirstPage(token());
+        trackSubmittedPlants(firstPage);
+        if (submittedUiPlantId != null) {
+            return;
+        }
+        int totalPages = firstPage.jsonPath().getInt("data.totalPages");
+        if (totalPages <= 1) {
+            return;
+        }
+        // The API reports its default page number. Continue from that page.
+        int firstPageNumber = firstPage.jsonPath().getInt("data.page");
+        for (int offset = 1; offset < totalPages && submittedUiPlantId == null; offset++) {
+            trackSubmittedPlants(PlantApi.listPage(token(), firstPageNumber + offset));
+        }
+    }
+
+    private void trackSubmittedPlants(Response response) {
+        response.then().log().ifValidationFails().statusCode(200);
+        List<Map<String, Object>> plants = response.jsonPath().getList("data.content");
+        assertNotNull(plants, "Expected the plant list response to contain data.content");
+        for (Map<String, Object> plant : plants) {
+            if (!uiPlantName.equals(plant.get("name"))) {
+                continue;
+            }
+            int id = ((Number) plant.get("id")).intValue();
+            if (belongsToScenarioSubcategory(plant, id)) {
+                plantIds.add(id);
+                submittedUiPlantId = id;
+                return;
+            }
+        }
+    }
+
+    private boolean belongsToScenarioSubcategory(Map<String, Object> plant, int id) {
         Integer categoryId = PlantApi.categoryId(plant);
         if (categoryId != null) {
             return categoryId == subcategory.id();
         }
-        return subcategory.name().equals(plant.get("categoryName"))
-                || subcategory.name().equals(plant.get("category"));
+        Response details = PlantApi.get(token(), id);
+        details.then().log().ifValidationFails().statusCode(200);
+        Map<String, Object> savedPlant = details.jsonPath().getMap("data");
+        assertNotNull(savedPlant, "Expected plant details to verify cleanup ownership");
+        return Integer.valueOf(subcategory.id()).equals(PlantApi.categoryId(savedPlant));
     }
 
     void deleteExistingPlant(int id) {

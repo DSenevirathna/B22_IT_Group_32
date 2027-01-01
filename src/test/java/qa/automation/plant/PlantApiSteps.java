@@ -25,6 +25,7 @@ public class PlantApiSteps {
     private int missingPlantId;
     private String expectedPrice;
     private int expectedQuantity;
+    private long requestedQuantity;
 
     public PlantApiSteps(TestContext context, PlantTestData data) {
         this.context = context;
@@ -84,6 +85,32 @@ public class PlantApiSteps {
     @Then("the saved price should change while the other plant details stay the same")
     public void savedPriceHasChanged() {
         assertStoredPlant(expectedPrice, Integer.parseInt(ORIGINAL_QUANTITY));
+    }
+
+    @When("I update that plant with quantity {string}")
+    public void updateQuantity(String quantity) {
+        requestedQuantity = Long.parseLong(quantity);
+        context.response = PlantApi.update(data.token(), plantId, data.subcategory().id(),
+                plantName, ORIGINAL_PRICE, quantity);
+    }
+
+    @Then("the quantity should be saved exactly or rejected with a quantity field error")
+    public void checkUpdatedQuantity() {
+        int status = context.response.statusCode();
+        assertTrue(status == 200 || status == 400,
+                () -> "Expected HTTP 200 or 400 for the quantity update, received HTTP "
+                        + status + ". Response: " + context.response.asString());
+        if (status == 200) {
+            Response saved = PlantApi.get(data.token(), plantId);
+            saved.then().statusCode(200);
+            assertEquals(requestedQuantity, saved.jsonPath().getLong("data.quantity"), "Saved quantity");
+            return;
+        }
+        String fieldError = context.response.jsonPath().getString("errors.quantity");
+        assertTrue(fieldError != null && !fieldError.isBlank(),
+                () -> "HTTP 400 must explain the error for the quantity field. Response: "
+                        + context.response.asString());
+        assertStoredPlant(ORIGINAL_PRICE, Integer.parseInt(ORIGINAL_QUANTITY));
     }
 
     private void assertStoredPlant(String price, int quantity) {

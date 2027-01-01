@@ -3,11 +3,16 @@ package qa.automation.plant;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import org.openqa.selenium.WebElement;
+import io.restassured.response.Response;
+import org.openqa.selenium.TimeoutException;
 import qa.automation.common.TestContext;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,6 +22,9 @@ public class PlantUiSteps {
     private String plantName;
     private int expectedQuantity;
     private BigDecimal expectedPrice;
+    private String paginationSearch;
+    private final Set<String> paginationPlants = new LinkedHashSet<>();
+    private String remainingPlant;
 
     public PlantUiSteps(TestContext context, PlantTestData data) {
         this.context = context;
@@ -51,16 +59,34 @@ public class PlantUiSteps {
     public void listShowsPlant() {
         PlantUiPage plants = page();
         plants.search(plantName);
-        WebElement row = plants.findRowByName(plantName);
-        assertEquals(expectedQuantity, plants.quantity(row), "Displayed quantity");
-        assertEquals(0, expectedPrice.compareTo(plants.price(row)), "Displayed price");
-        assertTrue(plants.category(row).contains(data.subcategory().name()),
+        PlantUiPage.PlantDetails row = plants.plantDetails(plantName);
+        assertEquals(expectedQuantity, row.quantity(), "Displayed quantity");
+        assertEquals(0, expectedPrice.compareTo(row.price()), "Displayed price");
+        assertTrue(row.category().contains(data.subcategory().name()),
                 () -> "Expected the row to show subcategory " + data.subcategory().name());
     }
 
     @Then("the plant form should show {string} for {string}")
     public void showsFieldError(String message, String field) {
-        page().waitForFieldError(field, message);
+        try {
+            page().waitForFieldError(field, message);
+        } catch (TimeoutException validationMissing) {
+            Response saved;
+            try {
+                saved = data.savedUiPlant();
+            } catch (RuntimeException | AssertionError lookupFailure) {
+                validationMissing.addSuppressed(lookupFailure);
+                throw validationMissing;
+            }
+            if (saved != null) {
+                String detail = "The app saved plant '" + plantName + "' with price "
+                        + saved.jsonPath().getString("data.price") + " and quantity "
+                        + saved.jsonPath().getString("data.quantity")
+                        + ". Expected validation for " + field + ": " + message;
+                throw new AssertionError(detail, validationMissing);
+            }
+            throw validationMissing;
+        }
     }
 
     @Given("a plant with quantity {string} exists in the system")
@@ -80,6 +106,51 @@ public class PlantUiSteps {
         page().waitForEmptyResults();
     }
 
+    @Given("eleven plants share a unique name prefix")
+    public void preparePaginatedPlants() {
+        paginationSearch = PlantTestData.uniqueName("PMPaging");
+        for (int number = 1; number <= 11; number++) {
+            String name = paginationSearch + " " + number;
+            data.createExistingPlant(name, "5", "10");
+            paginationPlants.add(name);
+        }
+    }
+
+    @When("I search the plant list for those eleven plants")
+    public void searchPaginatedPlants() {
+        page().search(paginationSearch);
+    }
+
+    @Then("the first page should show ten matching plants out of eleven")
+    public void firstPageShowsTenPlants() {
+        PlantUiPage.PlantListPage firstPage = page().readListPage(1, paginationPlants);
+        assertAll("First page of the eleven matching plants",
+                () -> assertEquals(10, firstPage.rowCount(), "Plant rows on page 1"),
+                () -> assertEquals(10, Set.copyOf(firstPage.matchingNames()).size(), "Distinct test plants on page 1"),
+                () -> assertEquals("Showing 1-10 of 11 plants", normalizeRange(firstPage.summary()), "Page 1 summary"));
+        remainingPlant = paginationPlants.stream()
+                .filter(name -> !firstPage.matchingNames().contains(name))
+                .findFirst().orElseThrow();
+    }
+
+    @When("I open the second page of the plant search results")
+    public void openSecondPlantPage() {
+        page().openSecondPage();
+    }
+
+    @Then("the second page should show the remaining plant and its correct summary")
+    public void secondPageShowsRemainingPlant() {
+        PlantUiPage.PlantListPage secondPage = page().readListPage(11, paginationPlants);
+        assertAll("Second page of the eleven matching plants",
+                () -> assertEquals(1, secondPage.rowCount(), () -> "Plant rows on page 2. Summary: " + secondPage.summary()),
+                () -> assertEquals(List.of(remainingPlant), secondPage.matchingNames(), "Plant on page 2"),
+                () -> assertEquals("Showing 11 of 11 plants", secondPage.summary(), "Page 2 summary"));
+    }
+
+    private static String normalizeRange(String summary) {
+        return summary.replaceAll("\\s*[-–—]\\s*", "-");
+    }
+
     @Then("the new plant should show the Low badge")
     public void showsLow() {
         checkLowBadge(true);
@@ -93,9 +164,9 @@ public class PlantUiSteps {
     private void checkLowBadge(boolean expectedBadge) {
         PlantUiPage plants = page();
         plants.search(plantName);
-        WebElement row = plants.findRowByName(plantName);
-        assertEquals(expectedQuantity, plants.quantity(row), "Displayed quantity");
-        assertEquals(expectedBadge, plants.hasLowBadge(row),
+        PlantUiPage.StockDetails row = plants.stockDetails(plantName);
+        assertEquals(expectedQuantity, row.quantity(), "Displayed quantity");
+        assertEquals(expectedBadge, row.hasLowBadge(),
                 () -> "Low badge visibility for quantity " + expectedQuantity);
     }
 }
