@@ -112,3 +112,8 @@ Feature: Sales Management API
     Then the response status should be 200
     And the message should be "Dashboard summary retrieved successfully"
     And the dashboard should count 3 more plants and 2 more plants with low stock
+
+  @SM-API-16
+  Scenario: Reject 29 February of a year that is not a leap year
+    When I list the sales sold from "2025-02-29"
+    Then the response status should be 400
