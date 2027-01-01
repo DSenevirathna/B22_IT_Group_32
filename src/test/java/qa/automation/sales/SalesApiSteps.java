@@ -17,6 +17,7 @@ import qa.automation.common.CommonApi;
 import qa.automation.common.TestContext;
 import qa.automation.common.TestData;
 import qa.automation.sales.SalesContext.Plant;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
@@ -46,11 +47,6 @@ public class SalesApiSteps {
     public void plantForSale(String price, int stock) {
         sales.plant = createPlant(TestData.unique("Sale"), price, stock);
         sales.plants.put(sales.plant.name(), sales.plant);
-    }
-
-    @Given("plants for sale with stock {int}, {int} and {int}")
-    public void plantsForSale(int first, int second, int third) {
-        for (int stock : new int[] {first, second, third}) plantForSale("100.00", stock);
     }
 
     // "Snake Plant" is created as "Snake12345678 Plant", so its name is unique
@@ -163,6 +159,11 @@ public class SalesApiSteps {
 
     // ---------- checks ----------
 
+    @Then("the sales API should report a {word}")
+    public void reportsResult(String result) {
+        ctx.response.then().body("success", equalTo(result.equals("success")));
+    }
+
     @Then("the sale should be recorded for {string} with quantity {int}, unit price {string} and total price {string}")
     public void saleRecorded(String customer, int quantity, String unitPrice, String totalPrice) {
         JsonPath sale = ctx.response.then().body("success", equalTo(true)).extract().jsonPath();
@@ -188,9 +189,10 @@ public class SalesApiSteps {
         ctx.response.then().body("$", not(hasKey("data")));
     }
 
-    @Then("that sale should be in the sales list")
+    @Then("that sale should be in the sales list with its sold date in UTC")
     public void saleListed() {
-        ctx.response.then().body("data.content.id", hasItem(sales.saleId));
+        ctx.response.then().body("data.content.id", hasItem(sales.saleId))
+                .body("data.content.find { it.id == " + sales.saleId + " }.soldDate", endsWith("Z"));
     }
 
     @Then("that sale should not be listed for the day before or the day after")

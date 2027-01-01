@@ -24,7 +24,7 @@ Feature: Sales Management and Dashboard UI
     Then the Plant dropdown should offer "Pothos" but not "Zebra Haworthia"
     And the Plant dropdown should list only plants in stock, sorted by name
 
-  # Bug ID to be confirmed: the dropdown shows "Stock: 1500" without a thousands separator (SRS 2.5)
+  # BUG-SM-05: the dropdown shows "Stock: 1500" without a thousands separator (SRS 2.5)
   @SM-UI-02 @known-bug
   Scenario: The Plant dropdown shows the stock with a thousands separator
     Given these plants are for sale:
@@ -84,7 +84,7 @@ Feature: Sales Management and Dashboard UI
     When I search the sales list for the first word of "Snake Plant" in upper case
     Then the sales list should show only "Snake Plant", not "Peace Lily", with quantity "1" and customer "Admin"
 
-  # Bug ID to be confirmed: the page shows "Showing 1 of 1 sale" instead of "sales" (SRS 2.4)
+  # Not reported yet: the page shows "Showing 1 of 1 sale" instead of "sales" (SRS 2.4)
   @SM-UI-08 @known-bug
   Scenario: The summary line of a single sale
     Given a plant for sale with price "50.00" and stock 10
@@ -140,7 +140,7 @@ Feature: Sales Management and Dashboard UI
     Then the sales list should show 10 sales
     And the sales list summary should read "Showing 1–10 of 11 sales"
 
-  # Bug ID to be confirmed: the page shows an error instead of using the default page size (SRS 2.4)
+  # BUG-SM-03: the page shows an error instead of using the default page size (SRS 2.4)
   @SM-UI-13 @known-bug
   Scenario: An invalid page size in the address falls back to 10
     Given a plant for sale with price "100.00" and stock 20
@@ -164,7 +164,7 @@ Feature: Sales Management and Dashboard UI
     When I follow the View sales link on the dashboard
     Then the dashboard link should open "/admin/sales" with the heading "Sales"
 
-  # Bug ID to be confirmed: the top bar shows "QA Traning App · Admin" (SRS 2.1)
+  # BUG-SM-02: the top bar shows "QA Traning App · Admin" (SRS 2.1)
   @SM-UI-14 @known-bug
   Scenario: The top bar shows the application name
     When I open the dashboard
