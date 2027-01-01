@@ -82,6 +82,27 @@ public class CatalogUiSteps {
     @When("I open the catalog details page of the plant with id {int}")
     public void openDetails(int id) { pages().openDetails(id); }
 
+    @Given("I am logged in to the Client App to buy from the catalog")
+    public void clientLogin() {
+        pages().openLogin();
+        pages().clientLogin();
+    }
+
+    @When("I click Buy for that plant on the catalog page")
+    public void clickBuy() { pages().buyButton(pages().card(data.plantId)).click(); }
+
+    @When("I log in as a Client on the login page opened by the catalog")
+    public void loginAfterBuy() { pages().clientLogin(); }
+
+    @When("I open the buy page of that catalog plant")
+    public void openBuyPage() { pages().openBuyPage(data.plantId); }
+
+    @When("I enter the quantity {int} on the catalog buy page")
+    public void enterQuantity(int quantity) { pages().enterQuantity(quantity); }
+
+    @When("I confirm the purchase on the catalog buy page")
+    public void confirmPurchase() { pages().buyPart("confirm-purchase").click(); }
+
     // ---- checks ----
 
     @Then("the catalog page should show {int} plants")
@@ -167,4 +188,39 @@ public class CatalogUiSteps {
 
     @Then("the catalog details page should not show any plant details")
     public void noDetails() { assertFalse(pages().detailsShown(), "Plant details are shown"); }
+
+    @Then("the catalog should send me to the Client login page")
+    public void sentToLogin() { pages().waitForLoginPage(); }
+
+    @Then("I should be on the buy page of that catalog plant")
+    public void onBuyPage() {
+        assertEquals(ctx.itemName, pages().buyPart("buy-plant-name").getText(), "Wrong plant on the buy page");
+        assertTrue(pages().onBuyPage(data.plantId), "Not on the buy page of the plant");
+    }
+
+    @Then("the catalog buy page should show quantity {int} and total price {string}")
+    public void quantityAndTotal(int quantity, String total) {
+        assertEquals(String.valueOf(quantity), pages().quantity(), "Wrong quantity");
+        assertEquals(total, pages().buyPart("buy-total-price").getText(), "Wrong total price");
+    }
+
+    @Then("the quantity error on the catalog buy page should be {string}")
+    public void quantityError(String message) {
+        assertEquals(message, pages().buyPart("buy-quantity-error").getText(), "Wrong quantity error");
+    }
+
+    @Then("the Confirm Purchase button on the catalog buy page should be disabled")
+    public void confirmDisabled() {
+        assertFalse(pages().buyPart("confirm-purchase").isEnabled(), "Confirm Purchase is enabled");
+    }
+
+    @Then("the catalog purchase should take me to My Purchases")
+    public void onPurchasesPage() { pages().waitForPurchasesPage(); }
+
+    @Then("My Purchases should list that catalog plant with quantity {int} and total price {string}")
+    public void purchaseListed(int quantity, String total) {
+        WebElement row = pages().purchaseRow(ctx.itemName);
+        assertEquals(String.valueOf(quantity), pages().text(row, ".purchase-quantity"), "Wrong quantity");
+        assertEquals(total, pages().text(row, ".purchase-total"), "Wrong total price");
+    }
 }

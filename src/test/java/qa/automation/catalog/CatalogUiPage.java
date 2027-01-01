@@ -7,6 +7,7 @@ import org.openqa.selenium.support.Color;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import qa.automation.common.BasePage;
+import qa.automation.common.Config;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -97,5 +98,49 @@ public class CatalogUiPage extends BasePage {
 
     public boolean detailsShown() {
         return driver.findElement(By.cssSelector("[data-testid='plant-details']")).isDisplayed();
+    }
+
+    // ---- client login ----
+
+    public void openLogin() { open("/client/login"); }
+
+    public void waitForLoginPage() { wait.until(ExpectedConditions.urlContains("/client/login")); }
+
+    public void clientLogin() {
+        byTestId("login-username").sendKeys(Config.CLIENT_USER);
+        byTestId("login-password").sendKeys(Config.CLIENT_PASS);
+        byTestId("login-submit").click();
+        wait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/client/login")));
+    }
+
+    // ---- buy plant ----
+
+    public void openBuyPage(int plantId) {
+        open("/client/plants/" + plantId + "/buy");
+        byTestId("buy-plant-name");   // shown when the plant has loaded
+    }
+
+    public boolean onBuyPage(int plantId) {
+        return driver.getCurrentUrl().endsWith("/client/plants/" + plantId + "/buy");
+    }
+
+    public void enterQuantity(int quantity) {
+        WebElement box = byTestId("buy-quantity");
+        box.clear();
+        box.sendKeys(String.valueOf(quantity));
+    }
+
+    public String quantity() { return byTestId("buy-quantity").getAttribute("value"); }
+
+    // one part of the buy page, such as "buy-total-price"
+    public WebElement buyPart(String testId) { return byTestId(testId); }
+
+    // ---- my purchases ----
+
+    public void waitForPurchasesPage() { wait.until(ExpectedConditions.urlContains("/client/purchases")); }
+
+    public WebElement purchaseRow(String plantName) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.xpath("//tbody[@id='purchases-body']/tr[td[normalize-space()='" + plantName + "']]")));
     }
 }

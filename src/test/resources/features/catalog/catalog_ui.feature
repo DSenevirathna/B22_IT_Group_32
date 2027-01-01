@@ -1,7 +1,7 @@
 @cp @ui
 Feature: Plant Catalog pages
 
-  # No login step: these pages are opened as a Guest
+  # Scenarios without a login step are done as a Guest
 
   @CP-UI-01
   Scenario: The catalog page shows 12 plants sorted by name by default
@@ -67,6 +67,16 @@ Feature: Plant Catalog pages
     Then that plant on the catalog page should have a green badge with the text "In Stock"
     And the Buy button of that plant on the catalog page should be enabled
 
+  @CP-UI-09
+  Scenario: A Guest who clicks Buy logs in first and returns to the buy page
+    Given a plant with stock 10 exists in the catalog
+    When I open the Plant Catalog page
+    And I search the catalog page for that plant
+    And I click Buy for that plant on the catalog page
+    Then the catalog should send me to the Client login page
+    When I log in as a Client on the login page opened by the catalog
+    Then I should be on the buy page of that catalog plant
+
   @CP-UI-10
   Scenario: Clicking a plant name opens its details page
     Given a plant with price "18.50" and stock 4 exists in a known catalog category
@@ -81,3 +91,41 @@ Feature: Plant Catalog pages
     When I open the catalog details page of the plant with id 999
     Then I should see the text "Plant not found"
     And the catalog details page should not show any plant details
+
+  @CP-UI-12
+  Scenario: The total price on the buy page follows the quantity
+    Given a plant with price "40.00" and stock 10 exists in the catalog
+    And I am logged in to the Client App to buy from the catalog
+    When I open the buy page of that catalog plant
+    Then the catalog buy page should show quantity 1 and total price "40.00"
+    When I enter the quantity 3 on the catalog buy page
+    Then the catalog buy page should show quantity 3 and total price "120.00"
+
+  @CP-UI-13
+  Scenario: The buy page rejects a quantity above the available stock
+    Given a plant with stock 4 exists in the catalog
+    And I am logged in to the Client App to buy from the catalog
+    When I open the buy page of that catalog plant
+    And I enter the quantity 5 on the catalog buy page
+    And I confirm the purchase on the catalog buy page
+    Then the quantity error on the catalog buy page should be "Only 4 items available in stock"
+    And I should be on the buy page of that catalog plant
+
+  @CP-UI-14
+  Scenario: An out-of-stock plant cannot be bought on the buy page
+    Given a plant with stock 0 exists in the catalog
+    And I am logged in to the Client App to buy from the catalog
+    When I open the buy page of that catalog plant
+    Then I should see the text "This plant is out of stock"
+    And the Confirm Purchase button on the catalog buy page should be disabled
+
+  @CP-UI-15
+  Scenario: A Client buys a plant on the buy page
+    Given a plant with price "40.00" and stock 10 exists in the catalog
+    And I am logged in to the Client App to buy from the catalog
+    When I open the buy page of that catalog plant
+    And I enter the quantity 2 on the catalog buy page
+    And I confirm the purchase on the catalog buy page
+    Then the catalog purchase should take me to My Purchases
+    And I should see the text "Purchase completed successfully."
+    And My Purchases should list that catalog plant with quantity 2 and total price "80.00"

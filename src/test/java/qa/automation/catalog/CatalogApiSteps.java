@@ -99,19 +99,16 @@ public class CatalogApiSteps {
     @When("I buy {int} of that catalog plant")
     public void buyThatPlant(int quantity) {
         ctx.response = CatalogApi.buy(ctx.token, data.plantId, quantity);
-        data.trackPurchase(ctx.response);
     }
 
     @When("I buy {int} of that catalog plant without a token")
     public void buyWithoutToken(int quantity) {
         ctx.response = CatalogApi.buy(null, data.plantId, quantity);
-        data.trackPurchase(ctx.response);
     }
 
     @When("I buy {int} of the catalog plant with id {int}")
     public void buyById(int quantity, int id) {
         ctx.response = CatalogApi.buy(ctx.token, id, quantity);
-        data.trackPurchase(ctx.response);
     }
 
     @When("I request the buy page data of that catalog plant")

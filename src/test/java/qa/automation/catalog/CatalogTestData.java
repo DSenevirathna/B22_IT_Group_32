@@ -9,6 +9,7 @@ import qa.automation.plant.PlantApi;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import static io.restassured.RestAssured.given;
 
 // Creates the categories and plants a scenario needs and deletes them when it ends.
@@ -18,7 +19,6 @@ public class CatalogTestData {
     public int plantId;
     public final List<Integer> expectedPlantIds = new ArrayList<>();
 
-    private final List<Integer> saleIds = new ArrayList<>();
     private final List<Integer> plantIds = new ArrayList<>();
     private final List<Integer> categoryIds = new ArrayList<>();
     private String adminToken;
@@ -55,17 +55,22 @@ public class CatalogTestData {
         return id;
     }
 
-    // remembers a purchase for the clean-up, if the API created it
-    public void trackPurchase(Response response) {
-        if (response.statusCode() == 201) saleIds.add(response.jsonPath().getInt("data.id"));
-    }
-
     @After("@cp")
     public void deleteCreatedData() {
-        for (int id : saleIds) delete("/api/admin/sales/" + id);   // a plant with sales cannot be deleted
+        if (!plantIds.isEmpty()) deleteSalesOfCreatedPlants();   // a plant with sales cannot be deleted
         for (int id : plantIds) delete("/api/admin/plants/" + id);
         Collections.reverse(categoryIds);   // sub-categories before their main category
         for (int id : categoryIds) delete("/api/admin/categories/" + id);
+    }
+
+    // finds purchases made through the API or the browser; the newest sales come first
+    private void deleteSalesOfCreatedPlants() {
+        List<Map<String, Object>> sales = given().header("Authorization", "Bearer " + adminToken())
+                .get("/api/admin/sales?size=100")
+                .then().statusCode(200).extract().path("data.content");
+        for (Map<String, Object> sale : sales) {
+            if (plantIds.contains(sale.get("plantId"))) delete("/api/admin/sales/" + sale.get("id"));
+        }
     }
 
     private void delete(String path) {
