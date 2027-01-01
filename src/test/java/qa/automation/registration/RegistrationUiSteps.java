@@ -52,6 +52,14 @@ public class RegistrationUiSteps {
         page().submit();
     }
 
+        // "{unique}" in a value becomes this scenario's unique number, reruns never clash
+    @When("submit the registration form with full name {string}, email {string}, username {string}, password {string} and confirm password {string}")
+    public void submitWith(String fullName, String email, String username, String password, String confirmPassword) {
+        page().openRegistration();
+        page().fill(data.fill(fullName), data.fill(email), data.fill(username), password, confirmPassword);
+        page().submit();
+    }
+
     // checks
     @Then("the registration page title should be {string}")
     public void titleShouldBe(String title) {
@@ -92,6 +100,11 @@ public class RegistrationUiSteps {
         assertFalse(page().headerShows("username"), "No username should be shown");
         assertFalse(page().headerShows("My Purchases"), "My Purchases should not be shown");
         assertFalse(page().headerShows("Logout"), "Logout should not be shown");
+    }
+
+    @Then("the registration field {string} should show the error {string}")
+    public void fieldError(String field, String message) {
+        assertEquals(message, page().errorFor(field));
     }
 
     @Then("every registration field should show its required message")

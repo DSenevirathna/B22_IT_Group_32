@@ -112,7 +112,6 @@ public class RegistrationUiPage extends BasePage {
     }
 
     // Client App header
-
     public boolean headerShows(String item) {
         visible(testId("header-plants"));   
         return isShown(headerLocator(item));
