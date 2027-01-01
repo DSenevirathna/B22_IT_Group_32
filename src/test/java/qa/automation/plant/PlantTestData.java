@@ -43,21 +43,26 @@ public class PlantTestData {
         return prefix + UUID.randomUUID().toString().substring(0, 12).replace("-", "");
     }
 
+    private static String uniqueCategoryName(String prefix) {
+        // Category names must be between 3 and 10 characters.
+        return prefix + UUID.randomUUID().toString().substring(0, 8);
+    }
+
     Category createMainCategory() {
-        return createCategory(uniqueName("PMMain"), null);
+        return createCategory(uniqueCategoryName("M"), null);
     }
 
     Category subcategory() {
         if (subcategory == null) {
             Category parent = createMainCategory();
-            subcategory = createCategory(uniqueName("PMSub"), parent.id());
+            subcategory = createCategory(uniqueCategoryName("S"), parent.id());
         }
         return subcategory;
     }
 
     private Category createCategory(String name, Integer parentId) {
         int id = PlantApi.createCategory(token(), name, parentId)
-                .then().statusCode(201).extract().path("data.id");
+                .then().log().ifValidationFails().statusCode(201).extract().path("data.id");
         categoryIds.add(id);
         return new Category(id, name);
     }
