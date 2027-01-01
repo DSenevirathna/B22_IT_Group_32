@@ -75,3 +75,13 @@ Feature: Admin user management API
       | GET    | /api/admin/users                  |
       | PATCH  | /api/admin/users/99999/deactivate |
       | PATCH  | /api/admin/users/99999/activate   |
+@UM-API-07
+  Scenario Outline: An unknown user id is not found
+    Given I am logged in to the Admin API as admin
+    When the logged-in client calls "PATCH" on "/api/admin/users/99999/<action>"
+    Then the response status should be 404
+    And the message should be "User not found"
+    Examples:
+      | action     |
+      | deactivate |
+      | activate   |
