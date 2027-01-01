@@ -10,6 +10,7 @@ import io.restassured.response.Response;
 public class RegistrationApi {
     private static final String REGISTER = "/api/client/public/auth/register";
     private static final String CLIENT_LOGIN = "/api/client/public/auth/login";
+    private static final String ADMIN_USERS = "/api/admin/users";
 
     public static Response register(Map<String, String> fields) {
         return registerJson(toJson(fields));
@@ -23,6 +24,21 @@ public class RegistrationApi {
         return given().contentType(ContentType.JSON)
                 .body(toJson(Map.of("username", username, "password", password)))
                 .post(CLIENT_LOGIN);
+    }
+
+    // finds the id of a client in the Admin user list (Admin token needed)
+    public static int findUserId(String adminToken, String username) {
+        return given().header("Authorization", "Bearer " + adminToken)
+                .queryParam("search", username)
+                .get(ADMIN_USERS)
+                .then().statusCode(200)
+                .extract().path("data.content.find { it.username == '" + username + "' }.id");
+    }
+
+    public static void deactivate(String adminToken, int userId) {
+        given().header("Authorization", "Bearer " + adminToken)
+                .patch(ADMIN_USERS + "/" + userId + "/deactivate")
+                .then().statusCode(200);
     }
 
     // builds a JSON object from text fields

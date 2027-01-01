@@ -44,6 +44,11 @@ Feature: Registration UI
       | fullName     | email                 | username | password   | confirm    | field    | message                                                    |
       | Nimal Perera | sym{unique}@test.com  | nimal@01 | Secret@123 | Secret@123 | Username | Username can only contain letters, numbers and underscores |
 
+    @REG-UI-07
+    Examples: Email of an existing account
+      | fullName     | email                 | username      | password   | confirm    | field | message                     |
+      | Nimal Perera | user@qatraining.local | dup{unique}   | Secret@123 | Secret@123 | Email | Email is already registered |
+
     @REG-UI-08
     Examples: Password without an uppercase letter
       | fullName     | email                 | username      | password   | confirm    | field    | message                                                                                |
@@ -59,7 +64,33 @@ Feature: Registration UI
       | fullName     | email                 | username      | password   | confirm    | field            | message                |
       | Nimal Perera | mm{unique}@test.com   | mm{unique}    | Secret@123 | Secret@124 | Confirm Password | Passwords do not match |
 
+    @REG-UI-11
+    Examples: Username of an existing account
+      | fullName     | email                 | username | password   | confirm    | field    | message                   |
+      | Nimal Perera | du{unique}@test.com   | user     | Secret@123 | Secret@123 | Username | Username is already taken |
+
     @REG-UI-13
     Examples: Email without the @ symbol
       | fullName     | email                   | username   | password   | confirm    | field | message                            |
       | Nimal Perera | nimal.{unique}.test.com | at{unique} | Secret@123 | Secret@123 | Email | Please enter a valid email address |
+
+      
+  @REG-UI-12
+  Scenario: A logged-in Client who opens the registration page is sent to the Plant Catalog
+    Given the default client is logged in to the Client App for the registration tests
+    When go to the registration page address
+    Then the browser should be redirected to the Plant Catalog
+
+  @REG-UI-14
+  Scenario: A new registration appears as an Active client in the Admin App
+    When submit the registration form with valid unique details
+    Then the Client login page should open
+    When I am logged in to the Admin App as admin
+    Then the Admin Users list should show the new client as Active
+
+  @REG-UI-15
+  Scenario: The username of an inactive account stays reserved
+    Given an inactive client account exists for the registration tests
+    When submit the registration form with the username of the inactive client
+    Then the registration field "Username" should show the error "Username is already taken"
+    And the registration page should still be shown

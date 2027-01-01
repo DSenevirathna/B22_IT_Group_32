@@ -127,4 +127,29 @@ public class RegistrationUiPage extends BasePage {
             default: throw new IllegalArgumentException("Unknown header item: " + item);
         }
     }
+
+    
+    // Client login (setup for the logged-in Client scenario)
+    public void clientLogin(String username, String password) {
+        open("/client/login");
+        visible(testId("login-username")).sendKeys(username);
+        visible(testId("login-password")).sendKeys(password);
+        click(testId("login-submit"));
+        visible(testId("header-username"));
+    }
+
+    // Admin Users list
+    // searches the Admin Users list and returns the row of that exact username
+    public WebElement adminUserRow(String username) {
+        open("/admin/users");
+        WebElement search = visible(testId("user-search"));
+        search.clear();
+        search.sendKeys(username);
+        click(testId("user-search-button"));
+        return visible(By.xpath("//td[contains(@class,'user-username')][normalize-space()='" + username + "']/ancestor::tr"));
+    }
+
+    public static String cell(WebElement row, String cellClass) {
+        return row.findElement(By.cssSelector("td." + cellClass)).getText().trim();
+    }
 }
