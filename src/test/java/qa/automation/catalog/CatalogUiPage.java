@@ -68,6 +68,12 @@ public class CatalogUiPage extends BasePage {
                 By.cssSelector(".plant-card[data-id='" + plantId + "']")));
     }
 
+    public String name(WebElement card) { return text(card, ".plant-name"); }
+
+    public String category(WebElement card) { return text(card, ".plant-category"); }
+
+    public String price(WebElement card) { return text(card, ".plant-price"); }
+
     public WebElement badge(WebElement card) { return card.findElement(By.cssSelector(".stock-badge")); }
 
     public WebElement buyButton(WebElement card) { return card.findElement(By.cssSelector(".btn-buy")); }
@@ -81,14 +87,16 @@ public class CatalogUiPage extends BasePage {
         return cards().stream().map(card -> Integer.valueOf(card.getAttribute("data-id"))).toList();
     }
 
-    public List<String> plantNames() { return cards().stream().map(card -> text(card, ".plant-name")).toList(); }
+    public List<String> plantNames() { return cards().stream().map(this::name).toList(); }
 
     public List<BigDecimal> prices() {
-        return cards().stream().map(card -> new BigDecimal(text(card, ".plant-price").replace(",", ""))).toList();
+        return cards().stream().map(card -> new BigDecimal(price(card).replace(",", ""))).toList();
     }
 
-    // text of one part of a card, such as ".plant-price"
-    public String text(WebElement card, String part) { return card.findElement(By.cssSelector(part)).getText(); }
+    // text of one part of a card or a table row
+    private String text(WebElement parent, String part) {
+        return parent.findElement(By.cssSelector(part)).getText();
+    }
 
     // ---- plant details ----
 
@@ -98,8 +106,17 @@ public class CatalogUiPage extends BasePage {
 
     public void clickBuy(int plantId) { click(buyButton(card(plantId))); }
 
-    // one part of the details page, such as "plant-price"
-    public WebElement detail(String testId) { return byTestId(testId); }
+    public String detailsName() { return byTestId("plant-name").getText(); }
+
+    public String detailsCategory() { return byTestId("plant-category").getText(); }
+
+    public String detailsPrice() { return byTestId("plant-price").getText(); }
+
+    public String detailsBadge() { return byTestId("stock-badge").getText(); }
+
+    public WebElement detailsBuyButton() { return byTestId("buy-button"); }
+
+    public String backLink() { return byTestId("back-to-catalog").getText().trim(); }
 
     public boolean detailsShown() {
         return driver.findElement(By.cssSelector("[data-testid='plant-details']")).isDisplayed();
@@ -135,19 +152,28 @@ public class CatalogUiPage extends BasePage {
         box.sendKeys(String.valueOf(quantity));
     }
 
-    public void confirmPurchase() { click(byTestId("confirm-purchase")); }
+    public void confirmPurchase() { click(confirmButton()); }
 
     public String quantity() { return byTestId("buy-quantity").getAttribute("value"); }
 
-    // one part of the buy page, such as "buy-total-price"
-    public WebElement buyPart(String testId) { return byTestId(testId); }
+    public String buyPlantName() { return byTestId("buy-plant-name").getText(); }
+
+    public String totalPrice() { return byTestId("buy-total-price").getText(); }
+
+    public String quantityError() { return byTestId("buy-quantity-error").getText(); }
+
+    public WebElement confirmButton() { return byTestId("confirm-purchase"); }
 
     // ---- my purchases ----
 
     public void waitForPurchasesPage() { wait.until(ExpectedConditions.urlContains("/client/purchases")); }
 
-    public WebElement purchaseRow(String plantName) {
+    private WebElement purchaseRow(String plantName) {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.xpath("//tbody[@id='purchases-body']/tr[td[normalize-space()='" + plantName + "']]")));
     }
+
+    public String purchasedQuantity(String plantName) { return text(purchaseRow(plantName), ".purchase-quantity"); }
+
+    public String purchasedTotal(String plantName) { return text(purchaseRow(plantName), ".purchase-total"); }
 }

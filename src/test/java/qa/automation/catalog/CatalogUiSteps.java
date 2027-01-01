@@ -3,7 +3,6 @@ package qa.automation.catalog;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import qa.automation.common.TestContext;
 import qa.automation.common.TestData;
@@ -119,12 +118,12 @@ public class CatalogUiSteps {
     @Then("each plant on the catalog page should show its name, category, price, stock badge and Buy button")
     public void cardContent() {
         for (WebElement card : pages().cards()) {
-            String name = pages().text(card, ".plant-name");
+            String name = pages().name(card);
             assertFalse(name.isBlank(), "A plant has no name");
-            assertTrue(pages().text(card, ".plant-category").matches(".+ > .+"), "Wrong category: " + name);
-            assertTrue(pages().text(card, ".plant-price").matches("[\\d,]+\\.\\d{2}"), "Wrong price: " + name);
-            assertFalse(pages().text(card, ".stock-badge").isBlank(), "No stock badge: " + name);
-            assertTrue(card.findElement(By.cssSelector(".btn-buy")).isDisplayed(), "No Buy button: " + name);
+            assertTrue(pages().category(card).matches(".+ > .+"), "Wrong category: " + name);
+            assertTrue(pages().price(card).matches("[\\d,]+\\.\\d{2}"), "Wrong price: " + name);
+            assertFalse(pages().badge(card).getText().isBlank(), "No stock badge: " + name);
+            assertTrue(pages().buyButton(card).isDisplayed(), "No Buy button: " + name);
         }
     }
 
@@ -174,16 +173,16 @@ public class CatalogUiSteps {
 
     @Then("the catalog details page should show that plant with price {string} and stock badge {string}")
     public void detailsContent(String price, String badge) {
-        assertEquals(ctx.itemName, pages().detail("plant-name").getText(), "Wrong name");
-        assertEquals(categoryPath, pages().detail("plant-category").getText(), "Wrong category");
-        assertEquals(price, pages().detail("plant-price").getText(), "Wrong price");
-        assertEquals(badge, pages().detail("stock-badge").getText(), "Wrong stock badge");
+        assertEquals(ctx.itemName, pages().detailsName(), "Wrong name");
+        assertEquals(categoryPath, pages().detailsCategory(), "Wrong category");
+        assertEquals(price, pages().detailsPrice(), "Wrong price");
+        assertEquals(badge, pages().detailsBadge(), "Wrong stock badge");
     }
 
     @Then("the catalog details page should show the Buy button and the {string} link")
     public void detailsActions(String link) {
-        assertTrue(pages().detail("buy-button").isEnabled(), "Buy button is disabled");
-        assertEquals(link, pages().detail("back-to-catalog").getText().trim(), "Wrong link text");
+        assertTrue(pages().detailsBuyButton().isEnabled(), "Buy button is disabled");
+        assertEquals(link, pages().backLink(), "Wrong link text");
     }
 
     @Then("the catalog details page should not show any plant details")
@@ -194,24 +193,24 @@ public class CatalogUiSteps {
 
     @Then("I should be on the buy page of that catalog plant")
     public void onBuyPage() {
-        assertEquals(ctx.itemName, pages().buyPart("buy-plant-name").getText(), "Wrong plant on the buy page");
+        assertEquals(ctx.itemName, pages().buyPlantName(), "Wrong plant on the buy page");
         assertTrue(pages().onBuyPage(data.plantId), "Not on the buy page of the plant");
     }
 
     @Then("the catalog buy page should show quantity {int} and total price {string}")
     public void quantityAndTotal(int quantity, String total) {
         assertEquals(String.valueOf(quantity), pages().quantity(), "Wrong quantity");
-        assertEquals(total, pages().buyPart("buy-total-price").getText(), "Wrong total price");
+        assertEquals(total, pages().totalPrice(), "Wrong total price");
     }
 
     @Then("the quantity error on the catalog buy page should be {string}")
     public void quantityError(String message) {
-        assertEquals(message, pages().buyPart("buy-quantity-error").getText(), "Wrong quantity error");
+        assertEquals(message, pages().quantityError(), "Wrong quantity error");
     }
 
     @Then("the Confirm Purchase button on the catalog buy page should be disabled")
     public void confirmDisabled() {
-        assertFalse(pages().buyPart("confirm-purchase").isEnabled(), "Confirm Purchase is enabled");
+        assertFalse(pages().confirmButton().isEnabled(), "Confirm Purchase is enabled");
     }
 
     @Then("the catalog purchase should take me to My Purchases")
@@ -219,8 +218,7 @@ public class CatalogUiSteps {
 
     @Then("My Purchases should list that catalog plant with quantity {int} and total price {string}")
     public void purchaseListed(int quantity, String total) {
-        WebElement row = pages().purchaseRow(ctx.itemName);
-        assertEquals(String.valueOf(quantity), pages().text(row, ".purchase-quantity"), "Wrong quantity");
-        assertEquals(total, pages().text(row, ".purchase-total"), "Wrong total price");
+        assertEquals(String.valueOf(quantity), pages().purchasedQuantity(ctx.itemName), "Wrong quantity");
+        assertEquals(total, pages().purchasedTotal(ctx.itemName), "Wrong total price");
     }
 }
