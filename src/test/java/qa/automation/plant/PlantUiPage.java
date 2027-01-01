@@ -3,36 +3,168 @@ package qa.automation.plant;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import qa.automation.common.BasePage;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 public class PlantUiPage extends BasePage {
+    private static final String ADD_PATH = "/admin/plants/add";
+    private static final String LIST_PATH = "/admin/plants";
+    private static final String EMPTY_MESSAGE = "No plants found";
+    private static final By TABLE_ROWS = By.cssSelector("table tbody tr");
+    private static final By STOCK_BADGES = By.cssSelector(".badge, .stock-badge, [data-testid='low-stock-badge']");
+    private static final Pattern INTEGER = Pattern.compile("[0-9]+");
+    private static final Pattern DECIMAL = Pattern.compile("[0-9]+(?:\\.[0-9]+)?");
 
-    public PlantUiPage(WebDriver driver) { super(driver); }
-
-    private void type(WebElement element, String text) {
-        element.clear();
-        element.sendKeys(text);
+    public PlantUiPage(WebDriver driver) {
+        super(driver);
     }
 
-    public void addPlant(String name, String price, String qty) {
-        open("/admin/plants/add");
-        type(field("Plant Name"), name);
-        new Select(field("Category")).selectByIndex(1);   // index 0 is "Select a category"
-        type(field("Price"), price);
-        type(field("Quantity"), qty);
+    void addPlant(String name, PlantTestData.Category category, String price, String quantity) {
+        open(ADD_PATH);
+        enter(field("Plant Name"), name);
+        selectCategory(category);
+        enter(field("Price"), price);
+        enter(field("Quantity"), quantity);
         clickButton("Save");
     }
 
-    public void search(String text) {
-        open("/admin/plants");
-        type(field("Search by name"), text);
+    private void selectCategory(PlantTestData.Category category) {
+        String value = Integer.toString(category.id());
+        wait.until(browser -> {
+            Select select = new Select(field("Category"));
+            for (WebElement option : select.getOptions()) {
+                if (!option.isEnabled()) {
+                    continue;
+                }
+                if (value.equals(option.getDomProperty("value"))) {
+                    select.selectByValue(value);
+                    return true;
+                }
+                if (category.name().equals(option.getText().trim())) {
+                    select.selectByVisibleText(option.getText());
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private static void enter(WebElement input, String value) {
+        input.clear();
+        if (!value.isEmpty()) {
+            input.sendKeys(value);
+        }
+    }
+
+    public void waitForCreationMessage() {
+        waitForText("Plant created successfully");
+    }
+
+    public void waitForFieldError(String label, String expectedMessage) {
+        wait.withMessage("Expected validation for " + label + ": " + expectedMessage)
+                .until(browser -> {
+                    WebElement input = field(label);
+                    String describedBy = input.getDomAttribute("aria-describedby");
+                    if (describedBy != null) {
+                        for (String id : describedBy.trim().split("\\s+")) {
+                            if (!id.isEmpty() && showsMessage(driver.findElements(By.id(id)), expectedMessage)) {
+                                return true;
+                            }
+                        }
+                    }
+
+                    String controlId = input.getDomAttribute("id");
+                    if (controlId != null && showsMessage(driver.findElements(By.id(controlId + "Error")),
+                            expectedMessage)) {
+                        return true;
+                    }
+
+                    // A field wrapper may contain a label, the input and its own validation message.
+                    List<WebElement> wrappers = input.findElements(By.xpath(
+                            "./ancestor::*[not(self::form) and count(.//input | .//select | .//textarea) = 1]"));
+                    return wrappers.stream().anyMatch(wrapper -> showsMessage(
+                            wrapper.findElements(By.xpath(".//*[not(*)]")), expectedMessage));
+                });
+    }
+
+    private static boolean showsMessage(List<WebElement> elements, String message) {
+        return elements.stream().anyMatch(element -> element.isDisplayed()
+                && message.equals(element.getText().trim()));
+    }
+
+    public void search(String query) {
+        open(LIST_PATH);
+        enter(field("Search by name"), query);
         clickButton("Search");
     }
 
-    public String rowText(String plantName) {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.xpath("//tr[td[normalize-space()='" + plantName + "']]"))).getText();
+    public WebElement findRowByName(String name) {
+        return wait.withMessage("Expected a plant row with the exact name " + name).until(browser ->
+                browser.findElements(TABLE_ROWS).stream()
+                        .filter(WebElement::isDisplayed)
+                        .filter(row -> row.findElements(By.tagName("td")).stream()
+                                .anyMatch(cell -> name.equals(cell.getText().trim())))
+                        .findFirst().orElse(null));
+    }
+
+    public void waitForEmptyResults() {
+        wait.withMessage("Expected the plants table to show an empty search result")
+                .until(browser -> {
+                    List<WebElement> rows = browser.findElements(TABLE_ROWS).stream()
+                            .filter(WebElement::isDisplayed).toList();
+                    if (rows.isEmpty()) {
+                        return showsMessage(browser.findElements(By.xpath(
+                                "//main//*[normalize-space()='No plants found']")), EMPTY_MESSAGE);
+                    }
+                    return rows.size() == 1 && EMPTY_MESSAGE.equals(rows.getFirst().getText().trim());
+                });
+    }
+
+    public boolean hasLowBadge(WebElement row) {
+        return showsMessage(row.findElements(STOCK_BADGES), "Low");
+    }
+
+    public int quantity(WebElement row) {
+        String value = column(row, "quantity", "qty", "stock", "stock quantity");
+        Matcher matcher = INTEGER.matcher(value.replace(",", ""));
+        assertTrue(matcher.find(), () -> "No quantity displayed in '" + value + "'");
+        return Integer.parseInt(matcher.group());
+    }
+
+    public String category(WebElement row) {
+        return column(row, "category", "sub-category", "subcategory");
+    }
+
+    public BigDecimal price(WebElement row) {
+        String value = column(row, "price", "unit price");
+        Matcher number = DECIMAL.matcher(value.replace(",", ""));
+        assertTrue(number.find(), () -> "No price displayed in '" + value + "'");
+        return new BigDecimal(number.group());
+    }
+
+    private static String column(WebElement row, String... labels) {
+        WebElement table = row.findElement(By.xpath("./ancestor::table[1]"));
+        List<WebElement> headers = table.findElements(By.cssSelector("thead tr:last-child th"));
+        List<WebElement> cells = row.findElements(By.xpath("./td"));
+        String result = null;
+        for (int index = 0; index < Math.min(headers.size(), cells.size()); index++) {
+            String header = headers.get(index).getText().trim().toLowerCase(Locale.ROOT);
+            if (Arrays.asList(labels).contains(header)) {
+                result = cells.get(index).getText().trim();
+                break;
+            }
+        }
+        assertNotNull(result, () -> "Expected a plant table column labeled " + Arrays.toString(labels));
+        return result;
     }
 }
