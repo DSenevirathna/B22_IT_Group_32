@@ -31,6 +31,32 @@ public class RegistrationApiSteps {
         send(data.validBody());
     }
 
+    @When("I register through the API with an extra field {string} set to {string}")
+    public void registerWithExtraField(String field, String value) {
+        Map<String, String> body = data.validBody();
+        body.put(field, value);
+        send(body);
+    }
+
+    @When("I register through the API with an empty JSON body")
+    public void registerEmptyBody() {
+        ctx.response = RegistrationApi.registerJson("{}");
+    }
+
+    @When("I register through the API with a unique username of {int} characters")
+    public void registerWithUsernameLength(int length) {
+        Map<String, String> body = data.validBody();
+        data.username = data.usernameOfLength(length);
+        body.put("username", data.username);
+        send(body);
+    }
+
+    @When("I register through the API with a unique username surrounded by spaces")
+    public void registerWithSpacedUsername() {
+        Map<String, String> body = data.validBody();
+        body.put("username", "  " + data.username + "  ");
+        send(body);
+    }
     // checks
 
     @Then("the registered account should have role {string} and status {string}")
@@ -46,5 +72,16 @@ public class RegistrationApiSteps {
                 .body("data", not(hasKey("password")))
                 .body("data", not(hasKey("confirmPassword")))
                 .body("data", not(hasKey("token")));
+    }
+
+    
+    @Then("the registered username should be the one sent, without the spaces")
+    public void usernameTrimmed() {
+        ctx.response.then().body("data.username", equalTo(data.username));
+    }
+
+    @Then("the registered username should be the one sent")
+    public void usernameAsSent() {
+        ctx.response.then().body("data.username", equalTo(data.username));
     }
 }
