@@ -43,10 +43,11 @@ pipeline {
         }
     }
 
-    post {
+        post {
         always {
             junit testResults: 'target/surefire-reports/TEST-*.xml', allowEmptyResults: true
             archiveArtifacts artifacts: 'target/cucumber-report.html, target/allure-results/**', allowEmptyArchive: true
+            allure commandline: 'allure', includeProperties: false, results: [[path: 'target/allure-results']]
         }
     }
 }
